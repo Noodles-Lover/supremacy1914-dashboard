@@ -4,10 +4,16 @@ Supremacy 1914 — 每日自動化腳本（由 Windows 工作排程器於 automa
 
 流程：
   1. 重試連線遊戲分頁並擷取，直到確認「遊戲日真的推進到新的一天」才提交
-     （預設每 10 分重試、窗口 4 小時，皆可在 automation.json 調整）。
+     （每 10 分重試、窗口時長皆可在 automation.json 調整）。
      —— 遊戲分頁必須開著才能經 CDP 讀取資料，關閉時天然無法擷取，
         故採「固定鐘點排程 + 有限重試」而非 24h 全天候輪詢。
      —— 不依賴精確切日鐘點：即使排程早/晚幾小時，只要在窗口內偵測到 day 遞增就提交。
+     —— 窗口內皆未成功時「不關閉視窗」，改為等待使用者按 Enter 立即重試
+        （供分頁凍結/斷線時手動介入；Ctrl+C 退出）。擷取設有逾時保護，
+        分頁卡死不會再無限阻塞本腳本。
+     —— 手動（雙擊 run_daily.bat / 終端機）執行時為「互動模式」：只嘗試一次，
+        失敗或遊戲日未推進即直接等待 Enter，不再靜默睡滿 1 小時；
+        排程（非互動）模式才走「窗口內每 retryMinutes 重試」後才進入 Enter 等待。
   2. 擷取成功且遊戲日遞增後，由 extract_day.py 自動重建儀表盤。
   3. 直接部署到 gh-pages（deploy_ghpages.py 用 git worktree 推送），main 不動、不會每天多 commit。
   4. 若 automation.json 的排程時間與現有工作排程不同，重新註冊（使用者改時間後重跑 setup 即生效）。
@@ -23,10 +29,13 @@ import subprocess
 import datetime
 
 BASE = os.path.dirname(os.path.abspath(__file__))
-# 使用啟動本腳本的直譯器（自動跟隨 runner.bat 或手動執行時所用的 python），
-# 避免硬編碼 venv 路徑在被 WorkBuddy 清理後導致 [WinError 2]。
-# 註：排程由 runner.bat 確保用含 websockets 的 venv 啟動，故 sys.executable 必含依賴。
-VENV_PY = sys.executable
+
+# 受管 python（WorkBuddy 提供，較少被清理）與 venv（含 websockets，可能被清理）。
+# 排程任務直接以受管 python 啟動本腳本，由 ensure_venv() 確保 venv 可用，
+# 不再依賴 .bat 包裝（schtasks 啟動 cmd /c .bat 在排程上下文易瞬間 255 失敗）。
+MGR_PY = r"C:\Users\acer\.workbuddy\binaries\python\versions\3.13.12\python.exe"
+VENV_DIR = r"C:\Users\acer\.workbuddy\binaries\python\envs\default"
+VENV_PY = os.path.join(VENV_DIR, "Scripts", "python.exe")
 EXTRACT = os.path.join(BASE, "extract_day.py")
 
 try:
@@ -34,6 +43,13 @@ try:
     sys.stderr.reconfigure(encoding="utf-8")
 except Exception:
     pass
+
+# 自體寫入日誌（不依賴外部 .bat 的 >> 重定向），確保排程失敗時仍有跡可查。
+LOG_PATH = os.path.join(BASE, "automation.log")
+try:
+    _logf = open(LOG_PATH, "a", encoding="utf-8")
+except Exception:
+    _logf = None
 
 
 CONFIG_PATH = os.path.join(BASE, "automation.json")
@@ -66,13 +82,60 @@ def max_day_in_games():
 
 def log(m):
     ts = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"[{ts}] {m}", flush=True)
+    line = f"[{ts}] {m}"
+    print(line, flush=True)
+    if _logf:
+        try:
+            _logf.write(line + "\n")
+            _logf.flush()
+        except Exception:
+            pass
+
+
+def ensure_venv():
+    """確保 venv 存在且含 websockets；否則用受管 python 重建並安裝。
+    這樣排程任務可直接用受管 python 啟動本腳本，無須經過 .bat 包裝。"""
+    if os.path.exists(VENV_PY):
+        try:
+            subprocess.run([VENV_PY, "-c", "import websockets"],
+                           capture_output=True, check=True)
+            return
+        except Exception:
+            pass
+    log("[WARN] venv 缺失或缺少 websockets，開始自癒重建…")
+    if not os.path.exists(MGR_PY):
+        log("[ERR] 受管 python 不存在，無法自癒，請檢查 WorkBuddy 執行環境。")
+        return
+    try:
+        subprocess.run([MGR_PY, "-m", "venv", VENV_DIR], capture_output=True)
+        for _ in range(2):
+            subprocess.run([VENV_PY, "-m", "pip", "install", "--quiet",
+                            "--upgrade", "pip", "--proxy", ""], capture_output=True)
+            r = subprocess.run([VENV_PY, "-m", "pip", "install", "--quiet",
+                                "websockets", "--proxy", ""], capture_output=True)
+            if r.returncode == 0:
+                log("[OK] venv 自癒完成（含 websockets）。")
+                return
+        log("[ERR] venv 自癒後仍缺少 websockets，後續擷取/部署可能失敗。")
+    except Exception as e:
+        log(f"[ERR] venv 自癒例外：{e}")
+
+
+# 擷取逾時（秒）：遊戲分頁凍結/斷線時，extract_day.py 可能卡在 WebSocket 握手
+# 或 CDP 指令而永久阻塞。此處設硬上限，超時即強制結束並視為失敗，交由上層重試/等待使用者介入。
+# （extract_day.py 內部另有 SEND_TIMEOUT 防 CDP 指令層級的無限等待。）
+EXTRACT_TIMEOUT = 120
 
 
 def run_extract():
+    """執行 extract_day.py 擷取一次，設有逾時保護。"""
     try:
-        r = subprocess.run([VENV_PY, EXTRACT], cwd=BASE)
+        r = subprocess.run([VENV_PY, EXTRACT], cwd=BASE,
+                           timeout=EXTRACT_TIMEOUT, start_new_session=True)
         return r.returncode == 0
+    except subprocess.TimeoutExpired:
+        log(f"[WARN] 擷取超過 {EXTRACT_TIMEOUT}s 仍未結束（疑似卡死），已強制結束並視為失敗。")
+        return False
     except Exception as e:
         log(f"擷取例外：{e}")
         return False
@@ -105,30 +168,75 @@ def reregister_if_needed():
 
 def main():
     cfg = load_config()
+    ensure_venv()
     retry_min = int(cfg.get("retryMinutes", 10))
     window_h = float(cfg.get("retryWindowHours", 4))
     deadline = time.time() + window_h * 3600
     prev_day = max_day_in_games()
-    log(f"上次遊戲日 = {prev_day or '未知'}；開始擷取（每 {retry_min} 分重試，窗口 {window_h}h）…")
-    advanced = False
-    while time.time() < deadline:
-        if run_extract():
-            new_day = max_day_in_games()
-            if prev_day and new_day > prev_day:
-                advanced = True
-                log(f"偵測到遊戲日推進 {prev_day} → {new_day}，準備提交。")
-                break
-            if new_day == prev_day:
-                log(f"遊戲日仍為 {new_day}（尚未切到新的一天），{retry_min} 分後重試…")
+
+    def try_once():
+        """執行一次擷取並判斷是否推進到新的一天。回傳 (advanced, status)。
+        status: 'advanced'（成功推進）/ 'same'（擷取成功但遊戲日未推進）/ 'fail'（擷取失敗）。"""
+        if not run_extract():
+            return False, "fail"
+        new_day = max_day_in_games()
+        if prev_day and new_day > prev_day:
+            log(f"偵測到遊戲日推進 {prev_day} → {new_day}，準備提交。")
+            return True, "advanced"
+        if new_day == prev_day:
+            return False, "same"
+        log(f"遊戲日 = {new_day}，準備提交。")
+        return True, "advanced"
+
+    def enter_retry_loop():
+        """窗口失敗或手動模式：保留視窗，等待使用者按 Enter 立即重試（Ctrl+C 退出）。"""
+        while True:
+            try:
+                input("▶ 按 Enter 立即重試（Ctrl+C 退出）：")
+            except (EOFError, KeyboardInterrupt):
+                log("使用者中斷，結束。")
+                sys.exit(0)
+            log("使用者觸發立即重試…")
+            ok, status = try_once()
+            if ok:
+                return True
+            if status == "same":
+                log(f"遊戲日仍為 {prev_day}（尚未切到新的一天），再按 Enter 重試…")
             else:
+                log("遊戲分頁尚未就緒，再按 Enter 重試…")
+
+    # 互動模式（手動雙擊 / 終端機）：先嘗試一次，失敗或遊戲日未推進即直接等待 Enter，
+    # 不再靜默睡滿 1 小時。使用者可先開好遊戲分頁，按 Enter 立即重試。
+    # 非互動模式（Windows 工作排程）：維持「窗口內每 retryMinutes 重試」後才進入 Enter 等待。
+    interactive = sys.stdin.isatty()
+
+    if interactive:
+        log(f"[手動模式] 上次遊戲日 = {prev_day or '未知'}；先嘗試一次擷取…")
+        ok, status = try_once()
+        advanced = ok
+        if not advanced:
+            log(f"未取得新的一天（{status}）。請確認遊戲分頁已開啟並登入，"
+                f"按 Enter 立即重試（Ctrl+C 退出）。")
+            advanced = enter_retry_loop()
+    else:
+        log(f"上次遊戲日 = {prev_day or '未知'}；開始擷取（每 {retry_min} 分重試，窗口 {window_h}h）…")
+        advanced = False
+        while time.time() < deadline:
+            ok, status = try_once()
+            if ok:
                 advanced = True
-                log(f"遊戲日 = {new_day}，準備提交。")
                 break
-        else:
-            log(f"遊戲分頁尚未就緒，{retry_min} 分後重試…")
-        time.sleep(retry_min * 60)
+            if status == "same":
+                log(f"遊戲日仍為 {prev_day}（尚未切到新的一天），{retry_min} 分後重試…")
+            else:
+                log(f"遊戲分頁尚未就緒，{retry_min} 分後重試…")
+            time.sleep(retry_min * 60)
+        if not advanced:
+            log("窗口內皆未取得新的一天。保留視窗，按 Enter 可立即重試（Ctrl+C 退出）。")
+            advanced = enter_retry_loop()
+
     if not advanced:
-        log("窗口內皆未取得新的一天，今日跳過（明日排程再試）。")
+        # enter_retry_loop 成功才會返回 True；僅作保險
         sys.exit(2)
 
     reregister_if_needed()

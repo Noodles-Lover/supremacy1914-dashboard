@@ -30,8 +30,39 @@ except Exception:
     pass
 
 
+def _git_can_auth(git_exe):
+    """該 git 是否能在（極短時間內）完成遠端認證；用於挑選可用的 git。"""
+    try:
+        r = subprocess.run([git_exe, "ls-remote", "--heads", "origin"],
+                           cwd=BASE, capture_output=True, text=True, timeout=20)
+        return r.returncode == 0
+    except Exception:
+        return False
+
+
+def find_git():
+    """挑選一個能認證 GitHub 的 git 執行檔，避免盲信 PATH 第一順位
+    （WorkBuddy 自帶的 PortableGit 其 GCM 配置常壞掉，導致 push 失敗）。
+    優先順序：使用者安裝的 Git（含 manager-core）> Program Files Git > PATH git。
+    """
+    candidates = [
+        r"C:\Users\acer\Git\cmd\git.exe",
+        r"C:\Program Files\Git\cmd\git.exe",
+        "git",
+    ]
+    for c in candidates:
+        exe = shutil.which(c) if c == "git" else (c if os.path.isfile(c) else None)
+        if exe and _git_can_auth(exe):
+            return exe
+    # 都無法認證時仍回退到 PATH 的 git（至少嘗試，錯誤會在 push 時清楚報出）
+    return shutil.which("git") or "git"
+
+
+GIT = find_git()
+
+
 def run_git(*args, check=True, cwd=BASE):
-    r = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+    r = subprocess.run([GIT, *args], cwd=cwd, capture_output=True, text=True)
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} 失敗：{r.stderr.strip()}")
     return r

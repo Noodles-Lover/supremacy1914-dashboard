@@ -261,8 +261,12 @@ def build_all():
         # 僅納入「當日首次報告」的基準檔 day_{N}.json；
         # 同日額外報告 day_{N}_{時間戳}.json 不進趨勢/變化，故排除。
         day_files = sorted(
-            f for f in glob.glob(os.path.join(game_dir, "data", "day_*.json"))
-            if re.match(r"day_\d+\.json$", os.path.basename(f))
+            (f for f in glob.glob(os.path.join(game_dir, "data", "day_*.json"))
+             if re.match(r"day_\d+\.json$", os.path.basename(f))),
+            # 關鍵：必須「按遊戲日數字」排序，不能按檔名字串排序！
+            # 字串排序會把 day_2 排到 day_19 之後（"day_1" < "day_2"），
+            # 使 day_20 的前一天（prev_pc）錯接成 day_2，導致領地/亡國比對全錯。
+            key=lambda f: int(re.search(r"day_(\d+)", os.path.basename(f)).group(1))
         )
         if not day_files:
             continue
@@ -629,12 +633,12 @@ table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
 
 <nav class="toc" id="toc">
   <a href="#sec-me" data-i18n="toc_me">我的視角</a>
+  <a href="#sec-trend" data-i18n="toc_trend">趨勢與變化</a>
   <a href="#sec-power" data-i18n="toc_power">戰力排行</a>
   <a href="#sec-prov" data-i18n="toc_prov">領土控制</a>
   <a href="#sec-coal" data-i18n="toc_coal">聯盟動態</a>
   <a href="#sec-score" data-i18n="toc_score">分數排行</a>
   <a href="#sec-all" data-i18n="toc_all">全部玩家</a>
-  <a href="#sec-trend" data-i18n="toc_trend">趨勢與變化</a>
 </nav>
 
 <section class="zone reveal" style="--i:0" id="sec-me">
@@ -646,46 +650,7 @@ table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
   <div id="allyIntel" style="margin-top:20px;"></div>
 </section>
 
-<section class="zone reveal" style="--i:1" id="sec-power">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_power">戰力排行</h2><span class="meta" id="globalWhen"></span></div>
-  <div class="card chart-card" style="margin-bottom:20px;">
-    <h3 data-i18n="h3_kda">擊殺 / 陣亡 TOP 10（按擊殺比排序）</h3>
-    <div class="chart-wrap tall"><canvas id="chartKDA"></canvas></div>
-  </div>
-  <div class="grid-2" id="top5Grid"></div>
-</section>
-
-<section class="zone reveal" style="--i:2" id="sec-prov">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_prov">領土控制</h2></div>
-  <div class="card chart-card" style="margin-bottom:20px;">
-    <h3 data-i18n="h3_prov">領地數量 TOP 15</h3>
-    <div class="chart-wrap tall"><canvas id="chartProv"></canvas></div>
-  </div>
-</section>
-
-<section class="zone reveal" style="--i:3" id="sec-coal">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_coal">聯盟動態</h2></div>
-  <div class="card chart-card" style="margin-bottom:20px;">
-    <h3 data-i18n="h3_coal">聯盟分數排行</h3>
-    <div class="chart-wrap med"><canvas id="chartCoal"></canvas></div>
-  </div>
-  <div id="coalDetail" style="margin-bottom:20px;"></div>
-</section>
-
-<section class="zone reveal" style="--i:4" id="sec-score">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_score">分數排行</h2></div>
-  <div class="card chart-card" style="margin-bottom:20px;">
-    <h3 data-i18n="h3_score">分數排行 TOP 15</h3>
-    <div class="chart-wrap tall"><canvas id="chartScore"></canvas></div>
-  </div>
-</section>
-
-<section class="zone reveal" style="--i:5" id="sec-all">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_all">全部玩家</h2></div>
-  <div id="fullTable"></div>
-</section>
-
-<section class="zone reveal" style="--i:6" id="sec-trend">
+<section class="zone reveal" style="--i:1" id="sec-trend">
   <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_trend">趨勢與變化</h2></div>
   <div id="leaderboard" class="lb-grid" style="margin-bottom:20px;"></div>
   <div class="card chart-card" style="margin-bottom:20px;">
@@ -697,6 +662,45 @@ table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
     <div class="trend-pills" id="trendPills"></div>
     <div class="chart-wrap trend"><canvas id="chartTrend"></canvas></div>
   </div>
+</section>
+
+<section class="zone reveal" style="--i:2" id="sec-power">
+  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_power">戰力排行</h2><span class="meta" id="globalWhen"></span></div>
+  <div class="card chart-card" style="margin-bottom:20px;">
+    <h3 data-i18n="h3_kda">擊殺 / 陣亡 TOP 10（按擊殺比排序）</h3>
+    <div class="chart-wrap tall"><canvas id="chartKDA"></canvas></div>
+  </div>
+  <div class="grid-2" id="top5Grid"></div>
+</section>
+
+<section class="zone reveal" style="--i:3" id="sec-prov">
+  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_prov">領土控制</h2></div>
+  <div class="card chart-card" style="margin-bottom:20px;">
+    <h3 data-i18n="h3_prov">領地數量 TOP 15</h3>
+    <div class="chart-wrap tall"><canvas id="chartProv"></canvas></div>
+  </div>
+</section>
+
+<section class="zone reveal" style="--i:4" id="sec-coal">
+  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_coal">聯盟動態</h2></div>
+  <div class="card chart-card" style="margin-bottom:20px;">
+    <h3 data-i18n="h3_coal">聯盟分數排行</h3>
+    <div class="chart-wrap med"><canvas id="chartCoal"></canvas></div>
+  </div>
+  <div id="coalDetail" style="margin-bottom:20px;"></div>
+</section>
+
+<section class="zone reveal" style="--i:5" id="sec-score">
+  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_score">分數排行</h2></div>
+  <div class="card chart-card" style="margin-bottom:20px;">
+    <h3 data-i18n="h3_score">分數排行 TOP 15</h3>
+    <div class="chart-wrap tall"><canvas id="chartScore"></canvas></div>
+  </div>
+</section>
+
+<section class="zone reveal" style="--i:6" id="sec-all">
+  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_all">全部玩家</h2></div>
+  <div id="fullTable"></div>
 </section>
 
 </div>

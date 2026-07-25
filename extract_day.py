@@ -203,6 +203,8 @@ def parse_switch_clock(start_info):
 
 SWITCH_FALLBACK = "17:00"  # 無法自動推算時的預設切日鐘點（本對局已知約 17:00）
 
+SEND_TIMEOUT = 30  # CDP 指令回應逾時（秒）：分頁凍結/斷線時避免 await q.get() 無限阻塞
+
 
 async def _run(no_build: bool):
     # 1) 找到遊戲分頁
@@ -232,7 +234,10 @@ async def _run(no_build: bool):
     print(f"[OK] 偵測到對局 gameID={game_id}")
     ws_url = page["webSocketDebuggerUrl"]
 
-    async with websockets.connect(ws_url, max_size=80_000_000) as ws:
+    # open_timeout：WebSocket 握手逾時。分頁凍結/斷線時握手可能永久卡住，
+    # 設上限讓連線快速失敗（上層 run_daily 會重試或等待使用者介入）。
+    async with websockets.connect(ws_url, max_size=80_000_000,
+                                  open_timeout=30, close_timeout=5) as ws:
         mid = [0]
         _pending = {}
         _buffer = {}
@@ -251,7 +256,13 @@ async def _run(no_build: bool):
             if mid[0] in _buffer:
                 return _buffer.pop(mid[0])
             await ws.send(json.dumps(m))
-            return await q.get()
+            # CDP 指令逾時保護：分頁凍結/斷線時回應可能永遠不來，若無此上限會無限阻塞
+            # （run_daily 的 EXTRACT_TIMEOUT 只能攔住整個子程序，攔不到這層 await）。
+            try:
+                return await asyncio.wait_for(q.get(), timeout=SEND_TIMEOUT)
+            except asyncio.TimeoutError:
+                raise RuntimeError(
+                    f"CDP 指令 {method} 逾時（{SEND_TIMEOUT}s 無回應，分頁可能凍結/斷線）")
 
         # 背景協程：持續接收 CDP 訊息
         #   - 帶 id 的回應 → 若 send 已註冊則立即交付；否則暫存緩衝（避免回應先到導致 send 永遠等待）
