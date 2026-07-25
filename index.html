@@ -353,6 +353,7 @@ const I18N = {
     coal_title:'聯盟明細（共 {n} 個）',
     hero_score:'分數', hero_kills:'擊殺', hero_losses:'陣亡', hero_kda:'擊殺比', hero_captured:'佔領省份', hero_lost:'被佔領', hero_provinces:'領地數',
     lb_score:'分數增幅排行', lb_prov:'領地增幅排行', lb_coal:'聯盟分數增幅排行',
+    lb_kills:'擊殺增幅排行', lb_lostprov:'領地被佔領增幅排行', lb_army:'損失軍隊增幅排行',
     lb_nochange:'暫無變化', lb_needtwo:'需要至少兩個遊戲日才能比較變化',
     defeated_title:'亡國 · 本日領地歸零的玩家', defeated_none:'本日無亡國',
     sub_game:'對局 #', sub_map:'地圖：北美洲', sub_players:' 名人類玩家', sub_goal:'目標', sub_vp:'勝利點', sub_reported:'報告時間',
@@ -378,6 +379,7 @@ const I18N = {
     coal_title:'Coalition Details ({n} total)',
     hero_score:'Score', hero_kills:'Kills', hero_losses:'Losses', hero_kda:'K/D', hero_captured:'Captured', hero_lost:'Lost', hero_provinces:'Provinces',
     lb_score:'Top Score Gains', lb_prov:'Top Province Gains', lb_coal:'Top Coalition Score Gains',
+    lb_kills:'Top Kill Gains', lb_lostprov:'Top Provinces Lost', lb_army:'Top Army Losses',
     lb_nochange:'No changes', lb_needtwo:'At least two game days are required to compare changes',
     defeated_title:'Eliminated · Players who lost all provinces today', defeated_none:'No eliminations today',
     sub_game:'Game #', sub_map:'Map: North America', sub_players:' human players', sub_goal:'Goal', sub_vp:'Victory Points', sub_reported:'Reported',
@@ -571,20 +573,27 @@ function buildLeaderboard(d, pDay){
   }
   const prevRows={}; DAYS[pDay].tableRows.forEach(r=>prevRows[r.id]=r);
   const cur=d.tableRows;
-  const scoreMoves=cur.map(r=>{ const p=prevRows[r.id]; return {name:r.name,nation:r.nation,dv:p?r.score-p.score:0}; })
-    .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv).slice(0,8);
-  const provMoves=cur.map(r=>{ const p=prevRows[r.id]; return {name:r.name,nation:r.nation,dv:p?r.provinces-p.provinces:0}; })
-    .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv).slice(0,8);
+  // 增幅 = 當日累計值 − 前一日累計值（與遊戲日比較的增加數）
+  const delta=(r,key)=>{ const p=prevRows[r.id]; return p? r[key]-p[key] : 0; };
+  const movesOf=(key,n)=> cur.map(r=>({name:r.name,nation:r.nation,dv:delta(r,key)}))
+    .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv).slice(0,n);
+  const scoreMoves=movesOf('score',6);
+  const provMoves=movesOf('provinces',6);
+  const killMoves=movesOf('kills',6);
+  const lostProvMoves=movesOf('lost',6);
+  const armyLossMoves=movesOf('losses',6);
   const prevCoal={}; DAYS[pDay].coalitions.forEach(c=>prevCoal[c.name]=c.score);
   const coalMoves=d.coalitions.map(c=>({name:c.name,dv:c.score-(prevCoal[c.name]!=null?prevCoal[c.name]:0)}))
-    .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv);
+    .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv).slice(0,6);
   const card=(title,list)=>`<div class="lb-card"><h4>${title}</h4>${list}</div>`;
-  const listHtml=(moves)=>{
+  // kind='bad' 時用紅色 ▲（被佔領 / 損失為負向增幅）；其餘用綠色 ▲
+  const listHtml=(moves,kind)=>{
     if(!moves.length) return `<div class="lb-empty">${t('lb_nochange')}</div>`;
+    const cls=kind==='bad'?'down':'up';
     return `<ul class="lb-list">`+moves.map((m,i)=>`<li>
       <span class="lb-rank ${i<3?'r'+(i+1):''}">${i+1}</span>
       <span class="lb-name"><span class="nm">${esc(m.name)}</span><span class="nt">${esc(m.nation||'')}</span></span>
-      <span class="lb-delta up">▲${m.dv}</span></li>`).join('')+`</ul>`;
+      <span class="lb-delta ${cls}">▲${m.dv}</span></li>`).join('')+`</ul>`;
   };
   const defeated=(d.defeated||[]);
   const defeatedCard=`<div class="lb-card" style="grid-column:1/-1;border-color:rgba(239,83,80,0.35);background:linear-gradient(135deg,rgba(239,83,80,0.10),rgba(20,26,40,0.5));"><h4 style="color:var(--red)">${t('defeated_title')}</h4>${defeated.length
@@ -593,7 +602,9 @@ function buildLeaderboard(d, pDay){
         <span class="lb-name"><span class="nm">${esc(m.name)}</span><span class="nt">${esc(m.nation||'')}</span></span>
       </li>`).join('')+`</ul>`
     : `<div class="lb-empty">${t('defeated_none')}</div>`}</div>`;
-  lb.innerHTML=card(t('lb_score'),listHtml(scoreMoves))+card(t('lb_prov'),listHtml(provMoves))+card(t('lb_coal'),listHtml(coalMoves))+defeatedCard;
+  lb.innerHTML=card(t('lb_score'),listHtml(scoreMoves))+card(t('lb_prov'),listHtml(provMoves))+card(t('lb_coal'),listHtml(coalMoves))
+    +card(t('lb_kills'),listHtml(killMoves))+card(t('lb_lostprov'),listHtml(lostProvMoves,'bad'))+card(t('lb_army'),listHtml(armyLossMoves,'bad'))
+    +defeatedCard;
 }
 
 const TREND_METRICS=[
