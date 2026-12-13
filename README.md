@@ -59,6 +59,16 @@ python build_dashboard.py  # 手動重建面板（例如資料或樣式變更後
 
 以瀏覽器開啟生成的 `supremacy1914_dashboard.html` 即可查看。
 
+### 每日自動化（可選）
+
+遊戲進行中時，可讓整個流程每天自動跑（擷取 → 重建面板 → 部署到 GitHub Pages）：
+
+```bash
+python setup_automation.py   # 一次性：註冊 Windows 工作排程 Supremacy1914Daily
+```
+
+之後每天會於追蹤對局的切日鐘點（meta.json 的 `switchClock`）+ 3 分鐘自動執行並註冊排程（詳見下方「配置設定」）。注意：擷取依賴 CDP 讀取遊戲分頁，排程觸發時 Chrome 與遊戲分頁須保持開啟，窗口內會自動重試。不想用排程時，雙擊 `run_daily.bat` 也可手動跑一次完整流程。
+
 ## 腳本說明
 
 | 腳本 | 用途 | 常用指令 |
@@ -82,7 +92,7 @@ games/
 ```
 
 `{gameID}` 取自遊戲網址，`{N}` 為遊戲日天數。當日首次快照為基準檔，後續快照加時間戳獨立存檔（真實擷取時刻記錄在 `reportedAt` 欄位）。
-`meta.json` 由當日首次抽取自動寫入：`switchClock` 為推算的每日切日鐘點、`myID` 為自動偵測的「我」的玩家 ID（偵測失敗時為占位值，可手改）。
+`meta.json` 由當日首次抽取自動寫入：`switchClock` 為推算的每日切日鐘點（排程時間 = switchClock + 3 分鐘，不可推算時用預設值，可手改）。
 面板資料取自公開統計（分數 / 擊殺 / 損失 / 領地 / 聯盟分數）。
 
 ## 配置設定
@@ -91,19 +101,20 @@ games/
 
 ```json
 {
-  "scheduleTime": "15:55",
   "retryMinutes": 10,
   "retryWindowHours": 1,
-  "trackGameID": null
+  "trackGameID": 10978513
 }
 ```
 
 | 鍵 | 說明 |
 |---|---|
-| `scheduleTime` / `retryMinutes` / `retryWindowHours` | 每日排程時間、窗口內重試間隔（分）、重試窗口時長（小時） |
-| `trackGameID` | 面板預設開啟的對局；`null` 時取 gameID 最大者。多對局並存時指定目前追蹤的對局 |
+| `retryMinutes` / `retryWindowHours` | 窗口內重試間隔（分）、重試窗口時長（小時） |
+| `trackGameID` | 面板預設開啟的對局；`null` 時取 gameID 最大者。排程時間也依此對局的 `switchClock` 推算 |
 
-「我」的玩家 ID 不在此配置：每場遊戲 ID 不同，故寫在各局的 `games/{gameID}/meta.json` 的 `myID`（抽取時自動偵測寫入，可手改）。
+排程時間不入配置：由追蹤對局的 `switchClock` + 3 分鐘推得（`config.py` 統一計算），每日成功擷取後會自動檢查並重註冊排程，對局切換或 `switchClock` 手調後無需重跑 setup。
+
+「我」的玩家 ID 在面板網頁內設置（「我的視角」區右上角下拉），選擇按 gameID 保存在瀏覽器 localStorage，不寫入任何檔案。
 
 修改排程時間後重跑 `python setup_automation.py` 即生效。部署以遊戲日較上次遞增為條件，時間設定留有緩衝即可。
 本機推送使用 HTTPS + Git Credential Manager。

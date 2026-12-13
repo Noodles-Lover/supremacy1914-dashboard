@@ -1,10 +1,11 @@
 # -*- coding: utf-8 -*-
 """
-Supremacy 1914 — 每日自動化腳本（由 Windows 工作排程器於 config.json 設定的時間觸發）。
+Supremacy 1914 — 每日自動化腳本（由 Windows 工作排程器於排程時間觸發：
+追蹤對局 meta.json 的 switchClock + 3 分鐘，由 config.schedule_time_from_meta() 推得）。
 
 流程：
   1. 重試連線遊戲分頁並擷取，直到確認「遊戲日真的推進到新的一天」才提交
-     （每 10 分重試、窗口時長皆可在 config.json 調整）。
+     （重試間隔與窗口時長可在 config.json 調整）。
      —— 遊戲分頁必須開著才能經 CDP 讀取資料，關閉時天然無法擷取，
         故採「固定鐘點排程 + 有限重試」而非 24h 全天候輪詢。
      —— 不依賴精確切日鐘點：即使排程早/晚幾小時，只要在窗口內偵測到 day 遞增就提交。
@@ -16,7 +17,7 @@ Supremacy 1914 — 每日自動化腳本（由 Windows 工作排程器於 config
         排程（非互動）模式才走「窗口內每 retryMinutes 重試」後才進入 Enter 等待。
   2. 擷取成功且遊戲日遞增後，由 extract_day.py 自動重建儀表盤。
   3. 直接部署到 gh-pages（deploy_ghpages.py 用 git worktree 推送），main 不動、不會每天多 commit。
-  4. 若 config.json 的排程時間與現有工作排程不同，重新註冊（使用者改時間後重跑 setup 即生效）。
+  4. 若排程時間（switchClock + 3 分，隨追蹤對局變動）與現有工作排程不同，自動重新註冊。
 
 前置：setup_automation.py 已執行過一次（註冊排程 + 設定 git 憑證）。
 """
@@ -29,7 +30,7 @@ import shutil
 import subprocess
 import datetime
 
-from config import load_config
+from config import load_config, schedule_time_from_meta
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -162,10 +163,10 @@ def run_extract():
 
 
 def reregister_if_needed():
-    """若 config.json 的排程時間與現有工作排程不同，重新註冊（使用者改時間後重跑 setup 即生效）。"""
+    """若排程時間（追蹤對局 switchClock + 3 分）與現有工作排程不同，重新註冊。
+    每日成功擷取後檢查一次，對局切換/meta 修正後排程自動跟進。"""
     try:
-        cfg = load_config()
-        st = cfg.get("scheduleTime", "17:05")
+        st = schedule_time_from_meta()
         out = subprocess.run(["schtasks", "/Query", "/TN", "Supremacy1914Daily", "/FO", "LIST"],
                              capture_output=True, text=True)
         cur = None
@@ -179,7 +180,7 @@ def reregister_if_needed():
             try:
                 import setup_automation
                 setup_automation.register_task(st)
-                log(f"偵測到 config.json 排程時間 {st} 與現有 {cur} 不同，已用健壯設定重註冊排程。")
+                log(f"偵測到排程時間應為 {st}（switchClock+3 分）與現有 {cur} 不同，已用健壯設定重註冊排程。")
             except Exception as e:
                 log(f"排程重註冊失敗（可忽略，下次手動跑 setup_automation.py 即可）：{e}")
     except Exception as e:

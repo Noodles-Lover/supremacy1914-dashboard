@@ -133,21 +133,18 @@ EXTRACT_JS = r"""
       }
     }
 
-    // 對局開始時間（推算切日鐘點）與本地玩家 ID（自動標註「我」）
+    // 對局開始時間（推算切日鐘點）
     var startInfo = {};
     if (gid) {
       ['startDate','startTime','start','startTimeStamp','createdAt','gameStartDate','matchStart'].forEach(function(k){
         if (gid[k] !== undefined && gid[k] !== null) startInfo[k] = gid[k];
       });
     }
-    var myIdCandidate = null;
-    for (var i=0;i<players.length;i++){ var pp=players[i]; if(pp.me===true||pp.isMe===true||pp.localPlayer===true){ myIdCandidate=pp.id; break; } }
-    if (myIdCandidate==null){ try{ if(hup.localPlayerID!=null) myIdCandidate=hup.localPlayerID; }catch(e){} try{ if(hup.gameState&&hup.gameState.localPlayerID!=null) myIdCandidate=hup.gameState.localPlayerID; }catch(e){} }
 
     return JSON.stringify({
       day: day, victoryPoints: vp, players: players, playerStats: stats,
       relations: relations, coalitions: coal, scores: scores, provinceCounts: pc,
-      startInfo: startInfo, myIdCandidate: myIdCandidate
+      startInfo: startInfo
     });
   } catch(e){
     return JSON.stringify({__error__: e.message, stack: (e.stack||'')});
@@ -377,26 +374,21 @@ async def _run(no_build: bool):
                   f"統計={len(raw.get('playerStats', {}))} · 聯盟={len(raw.get('coalitions', []))} · "
                   f"領地記錄={len(pc)}")
 
-            # 3.5) 僅「當日首次報告」寫入對局 meta（切日鐘點 + 我的 ID），供自動化排程與「我」標註使用
+            # 3.5) 僅「當日首次報告」寫入對局 meta（切日鐘點），供自動化排程（switchClock + 3 分）使用
             if is_first:
                 start_info = raw.get("startInfo", {})
                 switch_clock = parse_switch_clock(start_info) or SWITCH_FALLBACK
                 if switch_clock == SWITCH_FALLBACK and start_info:
                     print(f"[WARN] 無法從 GameInfo 推算切日鐘點，暫用預設 {SWITCH_FALLBACK}（不正確可在 games/{game_id}/meta.json 手調）。")
-                my_id = raw.get("myIdCandidate")
-                if my_id is None:
-                    # 偵測不到「我」時僅以 1 占位；真實值請在 games/{gameID}/meta.json 的 myID 手改
-                    my_id = 1
                 meta = {
                     "gameID": game_id,
                     "switchClock": switch_clock,
-                    "myID": my_id,
                     "lastDay": day,
                     "updatedAt": raw.get("reportedAt"),
                 }
                 with open(os.path.join(game_dir, "meta.json"), "w", encoding="utf-8") as mf:
                     json.dump(meta, mf, ensure_ascii=False, indent=2)
-                print(f"[OK] 對局 meta：切日鐘點={switch_clock} · 我的ID={my_id}")
+                print(f"[OK] 對局 meta：切日鐘點={switch_clock}")
 
             # 4) 產出可檢視 HTML
             if not os.path.exists(OUT_PY):

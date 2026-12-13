@@ -8,7 +8,7 @@ Supremacy 1914 — 一次性自動化設定（僅需執行一次）。
   2. 用 Windows 工作排程器（schtasks）註冊每日工作 Supremacy1914Daily，
      以系統 py 啟動器（C:\Windows\py.exe，全機標準路徑）執行 run_daily.py
      （run_daily.py 內含 .venv 自癒與自體日誌）。
-     排程時間取自 config.json 的 scheduleTime（預設 17:05，可手動編輯）。
+     排程時間 = 追蹤對局 meta.json 的 switchClock + 3 分鐘（無 meta 時回退，開遊戲重跑即校正）。
   3. 推送認證（本機 git push 用）：優先 SSH——remote 為 git@ / ssh:// 即視為已設定，
      無需任何 PAT；僅當 remote 仍是 HTTPS 且提供 GITHUB_PAT 時，才回退將 PAT 嵌入 remote URL。
      （部署本身由 GitHub Actions 用 GITHUB_TOKEN 完成，與本機推送認證方式無關。）
@@ -161,7 +161,6 @@ def register_task(schedule_time):
             capture_output=True, text=True)
         if res.returncode == 0:
             log(f"[OK] 已用健壯 XML 定義註冊工作排程 Supremacy1914Daily（每日 {schedule_time}）。")
-            log("     關鍵設定：直接 python 啟動 / 喚醒補跑 / 允許電池執行 / 啟動失敗自動重試 3 次。")
             return True
         log(f"[WARN] XML 註冊失敗：{res.stderr.strip() or res.stdout.strip()}；回退簡易註冊…")
     finally:
@@ -186,12 +185,11 @@ def register_task(schedule_time):
 def main():
     games_dir = os.path.join(BASE, "games")
 
-    # 0) 讀取自動化設定（使用者可手動編輯 config.json 調整排程時間 / 重試參數）
+    # 0) 讀取自動化設定（重試參數等；使用者可手動編輯 config.json）
     if not os.path.exists(config.CONFIG_PATH):
         with open(config.CONFIG_PATH, "w", encoding="utf-8") as f:
             json.dump(config.DEFAULTS, f, ensure_ascii=False, indent=2)
-        log(f"[OK] 已建立 config.json（預設排程 {config.DEFAULTS['scheduleTime']}，可手動編輯後重跑本腳本生效）。")
-    cfg = config.load_config()
+        log("[OK] 已建立 config.json（可手動編輯後重跑本腳本生效）。")
 
     # 1) 確保 meta.json 存在（遊戲開著則即時擷取；否則用預設，日後重跑自動校正）
     meta = None
@@ -202,7 +200,7 @@ def main():
                 meta = json.load(open(mp, encoding="utf-8"))
                 break
     if not meta:
-        log("[..] 嘗試即時擷取以建立 meta.json（含 switchClock / 我的 ID）…")
+        log("[..] 嘗試即時擷取以建立 meta.json（含 switchClock）…")
         try:
             subprocess.run([VENV_PY, EXTRACT, "--no-build"], cwd=BASE)
             if os.path.isdir(games_dir):
@@ -216,8 +214,8 @@ def main():
         if not meta:
             log("[WARN] 無法建立 meta.json（遊戲未開）。排程仍會註冊；開遊戲後重跑本腳本可補建。")
 
-    st = cfg.get("scheduleTime", "17:05")
-    log(f"排程時間：每日 {st}（來源：config.json 手動設定）")
+    st = config.schedule_time_from_meta()
+    log(f"排程時間：每日 {st}（= 追蹤對局 switchClock + 3 分；無 meta 時回退 {config.SCHEDULE_FALLBACK}）")
 
     # 2) 註冊 Windows 工作排程器（用健壯 XML 定義，避免靜默失效）
     register_task(st)

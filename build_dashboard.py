@@ -20,9 +20,8 @@ except Exception:
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 GAMES_DIR = os.path.join(BASE, "games")
-CFG = load_config()
-MY_ID = 1                           # meta.json 缺 myID 時的兜底（玩家 ID 隨機，僅占位；真實值在 games/{gid}/meta.json）
-TRACK_GAME_ID = CFG["trackGameID"]  # 面板預設開啟的對局；None = 取 gameID 最大者
+_track = load_config().get("trackGameID")
+TRACK_GAME_ID = str(_track) if _track is not None else None  # 面板預設開啟的對局；None = 取 gameID 最大者
 TOP = 15
 TOP_KDA = 10
 
@@ -42,16 +41,6 @@ def load_day(path):
         return json.load(f)
 
 
-def load_meta(gid):
-    p = os.path.join(GAMES_DIR, gid, "meta.json")
-    if os.path.exists(p):
-        try:
-            return json.load(open(p, encoding="utf-8"))
-        except Exception:
-            return {}
-    return {}
-
-
 def pid_nationname(player_lookup, pid):
     p = player_lookup.get(pid)
     if p:
@@ -64,8 +53,7 @@ def get_province_counts(day_data):
     return {str(k): v for k, v in day_data.get("provinceCounts", {}).items()}
 
 
-def build_payload(day_data, my_id=None, prev_provinces=None, prev_relations=None):
-    my_id = my_id if my_id is not None else MY_ID
+def build_payload(day_data, prev_provinces=None, prev_relations=None):
     players = day_data.get("players", [])
     player_lookup = {p["id"]: p for p in players}
     stats_src = day_data.get("playerStats", {})
@@ -111,7 +99,7 @@ def build_payload(day_data, my_id=None, prev_provinces=None, prev_relations=None
 
     def player_row(p):
         s = get_stats(p["id"])
-        allies, enemies = [], []
+        enemies = []
         rels = relations.get("neighborRelations", {}).get(str(p["id"]), {})
         # 前一天外交關係：用於標註「本日新成為敵對」的玩家（上一天非敵對、本日敵對 → 粗體）
         prev_rels = {}
@@ -126,9 +114,7 @@ def build_payload(day_data, my_id=None, prev_provinces=None, prev_relations=None
             # 去除已亡國玩家：當日領地數為 0 者不列於任何外交關係
             if province_counts.get(str(int(trg)), 0) <= 0:
                 continue
-            if rt == 4:
-                allies.append({"id": t["id"], "nation": t["nation"], "name": t["name"]})
-            elif rt == -2:
+            if rt == -2:
                 was_enemy = prev_rels.get(str(trg)) == -2
                 enemies.append({"id": t["id"], "nation": t["nation"], "name": t["name"], "isNew": not was_enemy})
         return {
@@ -136,19 +122,11 @@ def build_payload(day_data, my_id=None, prev_provinces=None, prev_relations=None
             "score": get_score(p["id"]),
             "kills": s["kills"], "losses": s["losses"], "kda": kda_val(p["id"]),
             "captured": s["captured"], "lost": s["lost"], "provinces": get_provinces(p["id"]),
-            "allies": allies, "enemies": enemies,
+            "enemies": enemies,
         }
 
     all_human = [player_row(p) for p in players if not p["ai"] and p["id"] != 0 and is_alive(p["id"])]
     all_human.sort(key=lambda r: r["score"], reverse=True)
-    me = player_lookup.get(my_id)
-    me = player_row(me) if me else player_row(all_human[0])
-
-    my_ally_ids = {a["id"] for a in me["allies"]}
-    my_allies = [r for r in all_human if r["id"] in my_ally_ids]
-    my_allies.sort(key=lambda r: r["score"], reverse=True)
-    for a in my_allies:
-        a["enemy_display"] = [{"nation": x["nation"], "name": x["name"], "isNew": x.get("isNew", False)} for x in a["enemies"]]
 
     # ── charts data ──
     by_kda = sorted(all_human, key=lambda r: r["kda"], reverse=True)[:TOP_KDA]
@@ -172,13 +150,13 @@ def build_payload(day_data, my_id=None, prev_provinces=None, prev_relations=None
     score_vals = [r["score"] for r in by_score]
 
     # ── coalition detail (for JS) ──
+    # 「我的聯盟」標註由前端依使用者選擇的 myID 計算，此處僅附原始 teamID
     coal_detail = []
     for c in coal_sorted:
-        is_mine = c["teamID"] == me["team"]
         members_s = ", ".join([pid_nationname(player_lookup, m) for m in c["memberIDs"]]) or "—"
         coal_detail.append({
-            "name": c["name"], "score": c["score"],
-            "solid": fix_alpha(c["primaryColor"], 1), "isMine": is_mine,
+            "name": c["name"], "score": c["score"], "teamID": c["teamID"],
+            "solid": fix_alpha(c["primaryColor"], 1),
             "memberCount": len(c["memberIDs"]), "members": members_s,
         })
 
@@ -189,13 +167,12 @@ def build_payload(day_data, my_id=None, prev_provinces=None, prev_relations=None
     table_rows = []
     for r in all_human:
         table_rows.append({
-            "id": r["id"], "name": r["name"], "nation": r["nation"],
+            "id": r["id"], "name": r["name"], "nation": r["nation"], "team": r["team"],
             "teamLabel": team_label(r["team"]),
             "score": r["score"], "kills": r["kills"], "losses": r["losses"],
             "kda": r["kda"], "kdaCls": kda_cls(r["kda"]),
             "captured": r["captured"], "lost": r["lost"], "provinces": r["provinces"],
-            "enemies": [{"nation": e["nation"], "name": e["name"], "isNew": e.get("isNew", False)} for e in r["enemies"]],
-            "isMe": r["id"] == my_id,
+            "enemies": [{"id": e["id"], "nation": e["nation"], "name": e["name"], "isNew": e.get("isNew", False)} for e in r["enemies"]],
         })
 
     # ── 亡國名單：前一天領地 > 0，本日領地歸零（或已不在領地統計中）的人類玩家 ──
@@ -214,22 +191,6 @@ def build_payload(day_data, my_id=None, prev_provinces=None, prev_relations=None
             "playerCount": len(all_human),
             "reportedAt": day_data.get("reportedAt"),
         },
-        "me": {
-            "id": me["id"], "name": me["name"], "nation": me["nation"],
-            "coalition": team_label(me["team"]),
-            "score": me["score"], "kills": me["kills"], "losses": me["losses"],
-            "kda": me["kda"], "captured": me["captured"], "lost": me["lost"],
-            "provinces": me["provinces"],
-            "allies": [{"nation": a["nation"], "name": a["name"]} for a in me["allies"]],
-            "enemies": [{"nation": e["nation"], "name": e["name"], "isNew": e.get("isNew", False)} for e in me["enemies"]],
-        },
-        "allies": [
-            {"name": a["name"], "nation": a["nation"], "score": a["score"], "kills": a["kills"],
-             "losses": a["losses"], "kda": a["kda"], "kdaCls": kda_cls(a["kda"]),
-             "captured": a["captured"], "lost": a["lost"], "provinces": a["provinces"],
-             "enemyDisplay": a["enemy_display"]}
-            for a in my_allies
-        ],
         "charts": {
             "kda": {"labels": kda_labels, "kills": [r["kills"] for r in by_kda], "losses": [r["losses"] for r in by_kda]},
             "prov": {"labels": prov_labels, "vals": prov_vals},
@@ -246,13 +207,12 @@ def build_payload(day_data, my_id=None, prev_provinces=None, prev_relations=None
 
 
 # ── 渲染模板（共用）──
-def render_template(games, gorder, my_ids, extra_json="null", default_game=None):
+def render_template(games, gorder, extra_json="null", default_game=None):
     games_json = json.dumps(games, ensure_ascii=False)
     gorder_json = json.dumps(gorder)
     return (TEMPLATE
             .replace("__GAMES_JSON__", games_json)
             .replace("__GAME_ORDER_JSON__", gorder_json)
-            .replace("__MY_IDS_JSON__", json.dumps(my_ids, ensure_ascii=False))
             .replace("__DEFAULT_GAME_JSON__", json.dumps(default_game))
             .replace("__EXTRA_JSON__", extra_json))
 
@@ -275,9 +235,6 @@ def build_all():
         )
         if not day_files:
             continue
-        meta = load_meta(gid)
-        # 各局「我」的 ID：以 meta.json 為準（抽取時自動偵測寫入、可手改），無 meta 才用兜底
-        my_id = meta.get("myID", MY_ID)
         days = {}
         order = []
         prev_pc = None
@@ -287,20 +244,19 @@ def build_all():
             day_num = dd.get("day")
             if day_num is None:
                 continue
-            days[str(day_num)] = build_payload(dd, my_id, prev_provinces=prev_pc, prev_relations=prev_rel)
+            days[str(day_num)] = build_payload(dd, prev_provinces=prev_pc, prev_relations=prev_rel)
             prev_pc = get_province_counts(dd)
             prev_rel = dd.get("relations")
             order.append(day_num)
         if not order:
             continue
         order.sort()
-        GAMES[gid] = {"gameID": gid, "days": days, "order": order, "myID": my_id}
+        GAMES[gid] = {"gameID": gid, "days": days, "order": order}
 
     # 對局排序：依 gameID 數值升序（穩定、可預期）
     def _gid_key(g):
         return int(g) if g.isdigit() else g
     GAME_ORDER = sorted(GAMES.keys(), key=_gid_key)
-    MY_IDS = {gid: GAMES[gid]["myID"] for gid in GAMES}
     # 預設開啟的對局：config.json 的 trackGameID（存在於資料時），否則交給前端取最大 gameID
     default_game = TRACK_GAME_ID if TRACK_GAME_ID in GAMES else None
 
@@ -314,7 +270,7 @@ def build_all():
         print("[WARN] 找不到任何 games/*/data/day_*.json，僅輸出空白提示頁。")
         return
 
-    html = render_template(GAMES, GAME_ORDER, MY_IDS, "null", default_game=default_game)
+    html = render_template(GAMES, GAME_ORDER, "null", default_game=default_game)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)
     print(f"[OK] {out_path} ({os.path.getsize(out_path)/1024:.1f} KB)")
@@ -339,8 +295,6 @@ def build_single(path):
     data_dir = os.path.dirname(os.path.abspath(path))
     game_dir = os.path.dirname(data_dir)
     gid = os.path.basename(game_dir)
-    meta = load_meta(gid)
-    my_id = meta.get("myID", MY_ID)
     # 單檔快照：嘗試載入同對局前一個基準日，套用「前一天領地=0 則移除」規則
     prev_pc = None
     prev_rel = None
@@ -358,11 +312,10 @@ def build_single(path):
     except Exception:
         prev_pc = None
         prev_rel = None
-    payload = build_payload(day_data, my_id, prev_provinces=prev_pc, prev_relations=prev_rel)
+    payload = build_payload(day_data, prev_provinces=prev_pc, prev_relations=prev_rel)
 
-    games = {gid: {"gameID": gid, "days": {str(day): payload}, "order": [day], "myID": my_id}}
+    games = {gid: {"gameID": gid, "days": {str(day): payload}, "order": [day]}}
     gorder = [gid]
-    my_ids = {gid: my_id}
 
     # 額外報告（同日加時間戳者）標註資訊，改由前端 JS 依語言渲染（i18n）
     reported = day_data.get("reportedAt") or "時間未記錄"
@@ -371,7 +324,7 @@ def build_single(path):
     is_extra = re.match(r"day_\d+_\d{8}_\d{6}\.json$", os.path.basename(path)) is not None
     extra_json = json.dumps({"day": day, "ts": ts_disp}, ensure_ascii=False) if is_extra else "null"
 
-    html = render_template(games, gorder, my_ids, extra_json)
+    html = render_template(games, gorder, extra_json)
     out_path = re.sub(r"\.json$", ".html", path)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)
@@ -464,7 +417,6 @@ header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-
 .zone-head .dot{width:9px;height:9px;border-radius:50%;}
 .zone-head .dot.self{background:var(--accent);box-shadow:0 0 12px var(--accent);}
 .zone-head .dot.gold{background:var(--gold);box-shadow:0 0 12px var(--gold);}
-.zone-head .meta{margin-left:auto;color:var(--dim);font-size:0.8rem;}
 
 /* card */
 .card{
@@ -492,7 +444,6 @@ header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-
   box-shadow:0 0 34px rgba(224,168,90,0.35);}
 .hero-name{font-family:"Sora";font-size:1.4rem;font-weight:700;}
 .hero-nation{color:var(--dim);font-size:0.9rem;margin-top:3px;}
-.hero-tags{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap;}
 .hero-stats{display:flex;gap:22px;margin-top:16px;flex-wrap:wrap;}
 .stat{text-align:center;}
 .stat .v{font-family:"Sora";font-size:1.55rem;font-weight:800;font-variant-numeric:tabular-nums;}
@@ -547,10 +498,8 @@ section[id],div[id].section{scroll-margin-top:96px;}
 
 /* tags */
 .tag{display:inline-block;padding:4px 11px;border-radius:11px;font-size:0.76rem;font-weight:600;}
-.tag-ally{background:rgba(63,185,104,0.16);color:var(--green);}
 .tag-war{background:rgba(239,83,80,0.18);color:var(--red);}
 .tag-war.war-new{font-weight:800;box-shadow:0 0 0 2px rgba(239,83,80,0.55), 0 0 14px rgba(239,83,80,0.35);}
-.tag-self{background:var(--accent-soft);color:var(--accent);}
 .tag-team{background:rgba(224,168,90,0.12);color:var(--accent);}
 
 /* diplomacy */
@@ -558,7 +507,6 @@ section[id],div[id].section{scroll-margin-top:96px;}
 .dip-block{margin-bottom:16px;}
 .dip-block:last-child{margin-bottom:0;}
 .dip-label{font-size:0.78rem;font-weight:600;margin-bottom:8px;letter-spacing:0.5px;}
-.dip-label.ally{color:var(--green);}
 .dip-label.war{color:var(--red);}
 .tag-row{display:flex;flex-wrap:wrap;gap:6px;}
 
@@ -650,12 +598,13 @@ table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
 </nav>
 
 <section class="zone reveal" style="--i:0" id="sec-me">
-  <div class="zone-head"><span class="dot self"></span><h2 data-i18n="sec_me">我的視角</h2><span class="meta">NoodlesLover</span></div>
+  <div class="zone-head"><span class="dot self"></span><h2 data-i18n="sec_me">我的視角</h2>
+    <span class="trend-player" style="margin:0;"><select id="meSelect"></select></span></div>
   <div class="hero-row">
     <div id="heroCard"></div>
     <div id="dipCard"></div>
   </div>
-  <div id="allyIntel" style="margin-top:20px;"></div>
+  <div id="enemyIntel" style="margin-top:20px;"></div>
 </section>
 
 <section class="zone reveal" style="--i:1" id="sec-trend">
@@ -716,14 +665,16 @@ table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
 <script>
 const GAMES = __GAMES_JSON__;
 const GAME_ORDER = __GAME_ORDER_JSON__;
-const MY_IDS = __MY_IDS_JSON__;
 const EXTRA = __EXTRA_JSON__;
 const DEFAULT_GAME = __DEFAULT_GAME_JSON__;  // config.json 的 trackGameID，null 時取最大 gameID
 let currentGame = (DEFAULT_GAME && GAMES[DEFAULT_GAME]) ? DEFAULT_GAME : GAME_ORDER[GAME_ORDER.length-1];
 let DAYS = GAMES[currentGame].days;
 let DAY_ORDER = GAMES[currentGame].order;
 let currentDay = DAY_ORDER[DAY_ORDER.length-1];
-let MY_ID = MY_IDS[currentGame] || null;
+// 「我」的玩家 ID：網頁內設置，按 gameID 存於 localStorage
+function loadMyId(gid){ try{ const v=localStorage.getItem('myID_'+gid); return v ? +v : null; }catch(e){ return null; } }
+function saveMyId(gid, id){ try{ localStorage.setItem('myID_'+gid, id==null?'':String(id)); }catch(e){} }
+let MY_ID = loadMyId(currentGame);
 let currentRows = [];
 let sortCol = 4, sortAsc = false;
 const charts = {};
@@ -736,14 +687,14 @@ const I18N = {
     sec_me:'我的視角', sec_power:'戰力排行', sec_prov:'領土控制', sec_coal:'聯盟動態', sec_score:'分數排行', sec_all:'全部玩家', sec_trend:'趨勢與變化',
     h3_kda:'擊殺 / 陣亡 TOP 10（按擊殺比排序）',
     h3_prov:'領地數量 TOP 15', h3_coal:'聯盟分數排行', h3_score:'分數排行 TOP 15', h3_trend:'指標隨遊戲日變化',
-    me_tag:'我', trend_player_label:'玩家',
-    dip_title:'我的外交關係', dip_ally:'盟友', dip_enemy:'敵對', dip_newenemy:'紅框為本日新敵對',
-    ally_title:'盟友情報（按分數降序）',
+    trend_player_label:'玩家',
+    dip_title:'敵對關係', dip_enemy:'敵對', dip_newenemy:'紅框為本日新敵對',
+    enemy_title:'敵對國情報',
     col_id:'ID', col_player:'玩家', col_nation:'國家', col_coal:'聯盟', col_score:'分數', col_kills:'擊殺', col_losses:'陣亡',
     col_kda:'擊殺比', col_captured:'佔領', col_lost:'被佔領', col_provinces:'領地', col_enemy:'敵對',
     top5_kills:'擊殺數 TOP 5', top5_losses:'陣亡數 TOP 5',
     coal_title:'聯盟明細（共 {n} 個）',
-    hero_score:'分數', hero_kills:'擊殺', hero_losses:'陣亡', hero_kda:'擊殺比', hero_captured:'佔領省份', hero_lost:'被佔領', hero_provinces:'領地數',
+    hero_coal:'聯盟：', hero_score:'分數', hero_kills:'擊殺', hero_losses:'陣亡', hero_kda:'擊殺比', hero_captured:'佔領省份', hero_lost:'被佔領', hero_provinces:'領地數',
     lb_score:'分數增幅排行', lb_prov:'領地增幅排行', lb_coal:'聯盟分數增幅排行',
     lb_nochange:'暫無變化', lb_needtwo:'需要至少兩個遊戲日才能比較變化',
     defeated_title:'亡國 · 本日領地歸零的玩家', defeated_none:'本日無亡國',
@@ -754,6 +705,7 @@ const I18N = {
     extra_title:'額外報告 · 即時快照',
     extra_d1:'這是遊戲日', extra_d2:'於', extra_d3:'擷取的額外報告，僅供即時查看，', extra_d4:'未納入主面板的趨勢與變化', extra_d5:'。如需歸入趨勢，請以該日首次擷取為基準。',
     unit_ppl:'人', player_x:'玩家', coal_members:'人 · ', time_unrecorded:'時間未記錄', brand_panel:'戰況面板', no_coalition:'無聯盟',
+    me_pick_ph:'選擇玩家…', me_pick:'請於上方下拉選單選擇「我」的玩家 ID，選擇會依對局保存在瀏覽器本地。',
   },
   en: {
     lbl_game:'Game', lbl_day:'Game Day', lbl_lang:'Language',
@@ -761,14 +713,14 @@ const I18N = {
     sec_me:'My View', sec_power:'Power Ranking', sec_prov:'Territory Control', sec_coal:'Coalition Activity', sec_score:'Score Ranking', sec_all:'All Players', sec_trend:'Trends & Changes',
     h3_kda:'Top 10 Kills / Losses (by K/D)',
     h3_prov:'Top 15 Provinces', h3_coal:'Coalition Score Ranking', h3_score:'Top 15 Score', h3_trend:'Metrics over Game Days',
-    me_tag:'Me', trend_player_label:'Player',
-    dip_title:'My Diplomacy', dip_ally:'Allies', dip_enemy:'Hostile', dip_newenemy:'red border = newly hostile today',
-    ally_title:'Ally Intel (by score)',
+    trend_player_label:'Player',
+    dip_title:'Hostile Relations', dip_enemy:'Hostile', dip_newenemy:'red border = newly hostile today',
+    enemy_title:'Enemy Intel',
     col_id:'ID', col_player:'Player', col_nation:'Nation', col_coal:'Coalition', col_score:'Score', col_kills:'Kills', col_losses:'Losses',
     col_kda:'K/D', col_captured:'Captured', col_lost:'Lost', col_provinces:'Provinces', col_enemy:'Hostile',
     top5_kills:'Top 5 Kills', top5_losses:'Top 5 Losses',
     coal_title:'Coalition Details ({n} total)',
-    hero_score:'Score', hero_kills:'Kills', hero_losses:'Losses', hero_kda:'K/D', hero_captured:'Captured', hero_lost:'Lost', hero_provinces:'Provinces',
+    hero_coal:'Coalition: ', hero_score:'Score', hero_kills:'Kills', hero_losses:'Losses', hero_kda:'K/D', hero_captured:'Captured', hero_lost:'Lost', hero_provinces:'Provinces',
     lb_score:'Top Score Gains', lb_prov:'Top Province Gains', lb_coal:'Top Coalition Score Gains',
     lb_nochange:'No changes', lb_needtwo:'At least two game days are required to compare changes',
     defeated_title:'Eliminated · Players who lost all provinces today', defeated_none:'No eliminations today',
@@ -779,6 +731,7 @@ const I18N = {
     extra_title:'Extra Report · Live Snapshot',
     extra_d1:'This is an extra report captured on game day', extra_d2:'at', extra_d3:'for live viewing only,', extra_d4:'not included in the main dashboard trends & changes', extra_d5:'. To include it in trends, capture it as the first report of that day.',
     unit_ppl:'', player_x:'Player', coal_members:' members · ', time_unrecorded:'Time not recorded', brand_panel:'War Dashboard', no_coalition:'No Coalition',
+    me_pick_ph:'Select player…', me_pick:'Pick your player ID in the dropdown above. The choice is saved per game in this browser.',
   },
 };
 let lang = (function(){ try{ return localStorage.getItem('lang') || 'en'; }catch(e){ return 'en'; } })();
@@ -824,42 +777,47 @@ function deltaChip(cur, prev, good){
   return `<span class="delta ${cls}">${arrow}${mag}</span>`;
 }
 
-function heroHtml(d, prevMe){
-  const m=d.me;
+// 「我」的視角資料：由 tableRows 依 MY_ID 即時計算
+function meView(d){
+  if(MY_ID==null) return null;
+  return d.tableRows.find(r=>r.id===MY_ID) || null;
+}
+function mePlaceholder(){
+  return `<div class="card" style="text-align:center;color:var(--dim);padding:34px;">${t('me_pick')}</div>`;
+}
+function heroHtml(m, prevMe){
   const dl = (k,g)=> deltaChip(m[k], prevMe?prevMe[k]:null, g);
   return `<div class="card hero">
     <div class="hero-avatar">${m.id}</div>
     <div>
-      <div class="hero-name">${esc(m.name)}</div>
-      <div class="hero-nation">${esc(m.nation)} · ${m.coalition ? esc(m.coalition) : t('no_coalition')}</div>
-      <div class="hero-tags"><span class="tag tag-self">${t('me_tag')}</span><span class="tag tag-team">${m.coalition ? esc(m.coalition) : t('no_coalition')}</span></div>
+      <div class="hero-name">${esc(m.name)} <span class="dim" style="font-size:0.95rem;">(${esc(m.nation)})</span></div>
+      <div class="hero-nation">${t('hero_coal')}${m.teamLabel ? esc(m.teamLabel) : t('no_coalition')}</div>
       <div class="hero-stats">
         ${stat(m.score,t('hero_score'),'p',dl('score',true))}${stat(m.kills,t('hero_kills'),'g',dl('kills',true))}${stat(m.losses,t('hero_losses'),'r',dl('losses',false))}
         ${stat(m.kda,t('hero_kda'),'b',dl('kda',true))}${stat(m.captured,t('hero_captured'),'b',dl('captured',true))}${stat(m.lost,t('hero_lost'),'o',dl('lost',false))}${stat(m.provinces,t('hero_provinces'),'p',dl('provinces',true))}
       </div>
     </div></div>`;
 }
-function dipHtml(d){
-  const m=d.me;
-  const ally = m.allies.map(a=>`<span class="tag tag-ally">${esc(a.nation)} (${esc(a.name)})</span>`).join('');
+// 敵對關係公開可見（宣戰為公開資訊）；盟友關係為私密情報，不顯示
+function dipHtml(m){
   const enemy = m.enemies.map(e=>`<span class="tag tag-war${e.isNew?' war-new':''}">${esc(e.nation)} (${esc(e.name)})</span>`).join('');
   const newCount = m.enemies.filter(e=>e.isNew).length;
   return `<div class="card dip"><h3>${t('dip_title')}</h3>
-    <div class="dip-block"><div class="dip-label ally">${t('dip_ally')} (${m.allies.length}${t('unit_ppl')})</div><div class="tag-row">${ally||'—'}</div></div>
     <div class="dip-block"><div class="dip-label war">${t('dip_enemy')} (${m.enemies.length}${t('unit_ppl')}${newCount?' · '+t('dip_newenemy'):''})</div><div class="tag-row">${enemy||'—'}</div></div>
   </div>`;
 }
-function allyHtml(d){
-  const rows = d.allies.map(a=>{
-    const ed = (a.enemyDisplay||[]).map(e=>`<span class="enemy${e.isNew?' war-new':''}">${esc(e.nation)} (${esc(e.name)})</span>`).join(sep());
-    return `<tr><td class="strong">${esc(a.name)}</td><td class="dim">${esc(a.nation)}</td>
-    <td class="accent">${a.score}</td><td class="green">${a.kills}</td><td class="red">${a.losses}</td>
-    <td class="${a.kdaCls}">${a.kda}</td><td class="gold">${a.captured}</td><td class="dim">${a.lost}</td>
-    <td>${a.provinces}</td><td class="enemy">${ed||'—'}</td></tr>`;
+function enemyHtml(d, m){
+  const rows = m.enemies.map(e=>{
+    const r = d.tableRows.find(x=>x.id===e.id);
+    if(!r) return '';
+    return `<tr><td class="strong">${esc(r.name)}</td><td class="dim">${esc(r.nation)}</td>
+    <td class="accent">${r.score}</td><td class="green">${r.kills}</td><td class="red">${r.losses}</td>
+    <td class="${r.kdaCls}">${r.kda}</td><td class="gold">${r.captured}</td><td class="dim">${r.lost}</td>
+    <td>${r.provinces}</td></tr>`;
   }).join('');
-  return `<div class="card ally-intel"><h3>${t('ally_title')}</h3>
+  return `<div class="card ally-intel"><h3>${t('enemy_title')}</h3>
     <div class="table-wrap"><table class="dt"><thead><tr>
-      <th>${t('col_player')}</th><th>${t('col_nation')}</th><th>${t('col_score')}</th><th>${t('col_kills')}</th><th>${t('col_losses')}</th><th>${t('col_kda')}</th><th>${t('col_captured')}</th><th>${t('col_lost')}</th><th>${t('col_provinces')}</th><th>${t('col_enemy')}</th>
+      <th>${t('col_player')}</th><th>${t('col_nation')}</th><th>${t('col_score')}</th><th>${t('col_kills')}</th><th>${t('col_losses')}</th><th>${t('col_kda')}</th><th>${t('col_captured')}</th><th>${t('col_lost')}</th><th>${t('col_provinces')}</th>
     </tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 function top5Html(d){
@@ -872,12 +830,14 @@ function top5Html(d){
   return `<div class="card stats"><h3>${t('top5_kills')}</h3><ul class="top5">${k}</ul></div>
     <div class="card stats"><h3>${t('top5_losses')}</h3><ul class="top5">${l}</ul></div>`;
 }
-function coalHtml(d){
-  const rows = d.coalitions.map(c=>`<div class="coal-row${c.isMine?' coal-mine':''}">
+function coalHtml(d, m){
+  const rows = d.coalitions.map(c=>{
+    const mine = m && c.teamID === m.team;
+    return `<div class="coal-row${mine?' coal-mine':''}">
     <span class="coal-dot" style="background:${c.solid}"></span>
-    <span class="coal-name">${esc(c.name)}${c.isMine?' ★':''}</span>
+    <span class="coal-name">${esc(c.name)}${mine?' ★':''}</span>
     <span class="coal-meta">${c.memberCount}${t('coal_members')}${esc(c.members)}</span>
-    <span class="coal-score" style="color:${c.solid}">${c.score}</span></div>`).join('');
+    <span class="coal-score" style="color:${c.solid}">${c.score}</span></div>`;}).join('');
   return `<div class="card coal-detail"><h3>${t('coal_title').replace('{n}', d.coalitions.length)}</h3>${rows}</div>`;
 }
 function enemyTags(arr){
@@ -886,7 +846,7 @@ function enemyTags(arr){
 }
 function buildTable(rows){
   const head = HEADERS().map((h,i)=>`<th onclick="sortTable(${i})">${h}${i===sortCol?' '+(sortAsc?'▲':'▼'):''}</th>`).join('');
-  const body = rows.map(r=>`<tr class="${r.isMe?'me':''}"><td>${r.id}</td><td>${esc(r.name)}</td>
+  const body = rows.map(r=>`<tr class="${r.id===MY_ID?'me':''}"><td>${r.id}</td><td>${esc(r.name)}</td>
     <td class="dim">${esc(r.nation)}</td><td>${r.teamLabel ? esc(r.teamLabel) : t('no_coalition')}</td><td class="accent">${r.score}</td>
     <td>${r.kills}</td><td>${r.losses}</td><td class="${r.kdaCls}">${r.kda}</td>
     <td>${r.captured}</td><td class="dim">${r.lost}</td><td>${r.provinces}</td>
@@ -929,15 +889,16 @@ function prevDayNum(day){
 function render(day){
   const d=DAYS[day];
   const pDay=prevDayNum(day);
-  const prevMe = pDay!==null ? DAYS[pDay].me : null;
+  const me=meView(d);
+  const prevMe = pDay!==null ? meView(DAYS[pDay]) : null;
   const gid = GAMES[currentGame].gameID;
   document.getElementById('subHeader').textContent=`${t('sub_game')}${gid} · ${t('sub_map')} · ${d.meta.playerCount}${t('sub_players')} · ${t('sub_goal')} ${d.meta.vp} ${t('sub_vp')} · ${t('sub_reported')} ${fmtTime(d.meta.reportedAt)}`;
   document.getElementById('globalWhen').textContent=`${t('sub_game')}${gid} · ${t('lbl_day')} ${d.meta.day} · ${t('sub_reported')} ${fmtTime(d.meta.reportedAt)}`;
-  document.getElementById('heroCard').innerHTML=heroHtml(d, prevMe);
-  document.getElementById('dipCard').innerHTML=dipHtml(d);
-  document.getElementById('allyIntel').innerHTML=allyHtml(d);
+  document.getElementById('heroCard').innerHTML = me ? heroHtml(me, prevMe) : mePlaceholder();
+  document.getElementById('dipCard').innerHTML = me ? dipHtml(me) : mePlaceholder();
+  document.getElementById('enemyIntel').innerHTML = me ? enemyHtml(d, me) : mePlaceholder();
   document.getElementById('top5Grid').innerHTML=top5Html(d);
-  document.getElementById('coalDetail').innerHTML=coalHtml(d);
+  document.getElementById('coalDetail').innerHTML=coalHtml(d, me);
   buildLeaderboard(d, pDay);
   currentRows=d.tableRows.slice();
   buildTable(currentRows);
@@ -998,7 +959,6 @@ const TREND_METRICS=[
 ];
 let trendMetric='score';
 let trendChart=null;
-let trendPid=MY_ID;
 function playerName(pid){
   const rows=DAYS[DAY_ORDER[DAY_ORDER.length-1]].tableRows;
   const r=rows.find(x=>x.id===pid);
@@ -1051,16 +1011,26 @@ function rebuildTrendPlayer(){
   sel.innerHTML='';
   const latestRows=DAYS[DAY_ORDER[DAY_ORDER.length-1]].tableRows.slice().sort((a,b)=>b.score-a.score);
   latestRows.forEach(r=>{ const o=document.createElement('option'); o.value=r.id; o.textContent=`${r.name} (${r.nation})`; sel.appendChild(o); });
-  sel.value=String(MY_ID);
+  if(MY_ID!=null && latestRows.some(r=>r.id===MY_ID)) sel.value=String(MY_ID);
+}
+// 「我的ID」下拉：選擇即時刷新我的視角，並按 gameID 存於 localStorage
+function rebuildMeSelect(){
+  const sel=document.getElementById('meSelect');
+  sel.innerHTML='';
+  const ph=document.createElement('option'); ph.value=''; ph.textContent=t('me_pick_ph'); sel.appendChild(ph);
+  const rows=DAYS[currentDay].tableRows.slice().sort((a,b)=>b.score-a.score);
+  rows.forEach(r=>{ const o=document.createElement('option'); o.value=r.id; o.textContent=`${r.name} (${r.nation})`; sel.appendChild(o); });
+  if(MY_ID!=null && rows.some(r=>r.id===MY_ID)) sel.value=String(MY_ID);
 }
 function setGame(gid){
   currentGame=String(gid);
-  MY_ID = MY_IDS[currentGame] || null;
+  MY_ID = loadMyId(currentGame);
   DAYS=GAMES[currentGame].days;
   DAY_ORDER=GAMES[currentGame].order;
   currentDay=DAY_ORDER[DAY_ORDER.length-1];
   rebuildDayPills();
   rebuildTrendPlayer();
+  rebuildMeSelect();
   render(currentDay);
   buildTrendChart();
   document.querySelectorAll('.game-pill').forEach(b=>b.classList.toggle('active', b.textContent===String(gid)));
@@ -1074,11 +1044,18 @@ GAME_ORDER.forEach(gid=>{
   b.onclick=()=>{ setGame(gid); };
   gp.appendChild(b);
 });
-// 建立日選擇器（初始對局）+ 趨勢玩家下拉
+// 建立日選擇器（初始對局）+ 趨勢玩家下拉 + 我的ID 下拉
 rebuildDayPills();
 const sel=document.getElementById('trendPlayer');
 rebuildTrendPlayer();
 sel.onchange=()=>{ buildTrendChart(); };
+const meSel=document.getElementById('meSelect');
+rebuildMeSelect();
+meSel.onchange=()=>{
+  MY_ID = meSel.value ? +meSel.value : null;
+  saveMyId(currentGame, MY_ID);
+  render(currentDay);
+};
 
 // 目錄跳轉：捲動時高亮當前章節
 const tocLinks=[...document.querySelectorAll('.toc a')];
@@ -1100,6 +1077,7 @@ function setLang(l){
   langBtns.forEach(b=>b.classList.toggle('active', b.dataset.lang===l));
   applyStaticText();
   renderExtraBanner();
+  rebuildMeSelect();
   render(currentDay);
   buildTrendChart();
 }
