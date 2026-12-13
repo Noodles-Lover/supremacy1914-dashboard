@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
-Supremacy 1914 — 每日自動化腳本（由 Windows 工作排程器於 automation.json 設定的時間觸發）。
+Supremacy 1914 — 每日自動化腳本（由 Windows 工作排程器於 config.json 設定的時間觸發）。
 
 流程：
   1. 重試連線遊戲分頁並擷取，直到確認「遊戲日真的推進到新的一天」才提交
-     （每 10 分重試、窗口時長皆可在 automation.json 調整）。
+     （每 10 分重試、窗口時長皆可在 config.json 調整）。
      —— 遊戲分頁必須開著才能經 CDP 讀取資料，關閉時天然無法擷取，
         故採「固定鐘點排程 + 有限重試」而非 24h 全天候輪詢。
      —— 不依賴精確切日鐘點：即使排程早/晚幾小時，只要在窗口內偵測到 day 遞增就提交。
@@ -16,7 +16,7 @@ Supremacy 1914 — 每日自動化腳本（由 Windows 工作排程器於 automa
         排程（非互動）模式才走「窗口內每 retryMinutes 重試」後才進入 Enter 等待。
   2. 擷取成功且遊戲日遞增後，由 extract_day.py 自動重建儀表盤。
   3. 直接部署到 gh-pages（deploy_ghpages.py 用 git worktree 推送），main 不動、不會每天多 commit。
-  4. 若 automation.json 的排程時間與現有工作排程不同，重新註冊（使用者改時間後重跑 setup 即生效）。
+  4. 若 config.json 的排程時間與現有工作排程不同，重新註冊（使用者改時間後重跑 setup 即生效）。
 
 前置：setup_automation.py 已執行過一次（註冊排程 + 設定 git 憑證）。
 """
@@ -25,16 +25,19 @@ import sys
 import json
 import time
 import glob
+import shutil
 import subprocess
 import datetime
 
+from config import load_config
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 
-# 受管 python（WorkBuddy 提供，較少被清理）與 venv（含 websockets，可能被清理）。
-# 排程任務直接以受管 python 啟動本腳本，由 ensure_venv() 確保 venv 可用，
+# venv 建在專案內（.venv），由 ensure_venv() 以實測可用的系統 python 自動建立並安裝 websockets。
+# 排程任務由 setup_automation.py 實測選定的 python 直接啟動本腳本
+# （優先全機標準的 py 啟動器，殘留壞標籤時回退 PATH python），
 # 不再依賴 .bat 包裝（schtasks 啟動 cmd /c .bat 在排程上下文易瞬間 255 失敗）。
-MGR_PY = r"C:\Users\acer\.workbuddy\binaries\python\versions\3.13.12\python.exe"
-VENV_DIR = r"C:\Users\acer\.workbuddy\binaries\python\envs\default"
+VENV_DIR = os.path.join(BASE, ".venv")
 VENV_PY = os.path.join(VENV_DIR, "Scripts", "python.exe")
 EXTRACT = os.path.join(BASE, "extract_day.py")
 
@@ -50,20 +53,6 @@ try:
     _logf = open(LOG_PATH, "a", encoding="utf-8")
 except Exception:
     _logf = None
-
-
-CONFIG_PATH = os.path.join(BASE, "automation.json")
-
-
-def load_config():
-    cfg = {"scheduleTime": "17:05", "retryMinutes": 10, "retryWindowHours": 4}
-    try:
-        if os.path.exists(CONFIG_PATH):
-            with open(CONFIG_PATH, encoding="utf-8") as f:
-                cfg.update(json.load(f))
-    except Exception:
-        pass
-    return cfg
 
 
 def max_day_in_games():
@@ -92,9 +81,39 @@ def log(m):
             pass
 
 
+def _python_works(cmd):
+    """實測該 python 命令是否可用（含 venv 模組）。
+    py 啟動器的註冊標籤可能指向已解除安裝的直譯器（殘留註冊），不可盲信。"""
+    try:
+        return subprocess.run([*cmd, "-c", "import sys, venv"],
+                              capture_output=True, timeout=30).returncode == 0
+    except Exception:
+        return False
+
+
+def find_base_python():
+    """找一個「不在專案 venv 內」且實測可用的 python，用於建立/重建 venv。
+    在 venv 內執行時重建自身會因 Windows 檔案鎖定而失敗，必須用外部 python。
+    優先順序：當前執行環境的 python（排程/終端機啟動者）> py 啟動器 > PATH。"""
+    cur = os.path.realpath(sys.executable)
+    candidates = []
+    if os.path.realpath(VENV_PY) != cur and os.path.isfile(sys.executable):
+        candidates.append([sys.executable])
+    py = shutil.which("py")
+    if py:
+        candidates.append([py, "-3"])
+    p = shutil.which("python")
+    if p:
+        candidates.append([p])
+    for c in candidates:
+        if _python_works(c):
+            return c
+    return None
+
+
 def ensure_venv():
-    """確保 venv 存在且含 websockets；否則用受管 python 重建並安裝。
-    這樣排程任務可直接用受管 python 啟動本腳本，無須經過 .bat 包裝。"""
+    """確保專案內 .venv 存在且含 websockets；否則用系統 python 自癒重建。
+    這樣排程任務可直接以 py 啟動器啟動本腳本，無須經過 .bat 包裝。"""
     if os.path.exists(VENV_PY):
         try:
             subprocess.run([VENV_PY, "-c", "import websockets"],
@@ -102,23 +121,24 @@ def ensure_venv():
             return
         except Exception:
             pass
-    log("[WARN] venv 缺失或缺少 websockets，開始自癒重建…")
-    if not os.path.exists(MGR_PY):
-        log("[ERR] 受管 python 不存在，無法自癒，請檢查 WorkBuddy 執行環境。")
+    base = find_base_python()
+    if not base:
+        log("[ERR] 找不到可用的系統 python（py 啟動器或 PATH），無法重建 .venv，請先安裝 Python。")
         return
+    log(f"[WARN] .venv 缺失或缺少 websockets，開始以 {base[0]} 自癒重建…")
     try:
-        subprocess.run([MGR_PY, "-m", "venv", VENV_DIR], capture_output=True)
+        subprocess.run([*base, "-m", "venv", VENV_DIR], capture_output=True)
         for _ in range(2):
             subprocess.run([VENV_PY, "-m", "pip", "install", "--quiet",
                             "--upgrade", "pip", "--proxy", ""], capture_output=True)
             r = subprocess.run([VENV_PY, "-m", "pip", "install", "--quiet",
                                 "websockets", "--proxy", ""], capture_output=True)
             if r.returncode == 0:
-                log("[OK] venv 自癒完成（含 websockets）。")
+                log("[OK] .venv 自癒完成（含 websockets）。")
                 return
-        log("[ERR] venv 自癒後仍缺少 websockets，後續擷取/部署可能失敗。")
+        log("[ERR] .venv 自癒後仍缺少 websockets，後續擷取/部署可能失敗。")
     except Exception as e:
-        log(f"[ERR] venv 自癒例外：{e}")
+        log(f"[ERR] .venv 自癒例外：{e}")
 
 
 # 擷取逾時（秒）：遊戲分頁凍結/斷線時，extract_day.py 可能卡在 WebSocket 握手
@@ -142,7 +162,7 @@ def run_extract():
 
 
 def reregister_if_needed():
-    """若 automation.json 的排程時間與現有工作排程不同，重新註冊（使用者改時間後重跑 setup 即生效）。"""
+    """若 config.json 的排程時間與現有工作排程不同，重新註冊（使用者改時間後重跑 setup 即生效）。"""
     try:
         cfg = load_config()
         st = cfg.get("scheduleTime", "17:05")
@@ -159,7 +179,7 @@ def reregister_if_needed():
             try:
                 import setup_automation
                 setup_automation.register_task(st)
-                log(f"偵測到 automation.json 排程時間 {st} 與現有 {cur} 不同，已用健壯設定重註冊排程。")
+                log(f"偵測到 config.json 排程時間 {st} 與現有 {cur} 不同，已用健壯設定重註冊排程。")
             except Exception as e:
                 log(f"排程重註冊失敗（可忽略，下次手動跑 setup_automation.py 即可）：{e}")
     except Exception as e:

@@ -1,30 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-Supremacy 1914 — 單日快照擷取器 (unified extractor).
+Supremacy 1914 — 單日快照擷取器。
 
-功能：
-  透過 Chrome DevTools Protocol (CDP) 連上正在遊玩的 Supremacy 1914 分頁，
-  在遊戲 iframe 的執行環境內讀取 hup.gameState，一次性撈出：
-    玩家 / 戰鬥統計 / 外交關係 / 聯盟(含分數) / 玩家分數 / 領地數
-  並寫入 games/{gameID}/data/：同一遊戲日的首次報告為基準檔 day_{N}.json（納入趨勢/變化，並觸發儀表盤重建）；
-同日後續報告加時間戳另存為 day_{N}_{YYYYMMDD_HHMMSS}.json（額外報告，不覆蓋基準、不進趨勢、不重建）。
+透過 CDP 連上遊戲分頁，在遊戲 iframe 執行環境內讀取 hup.gameState，
+一次性擷取玩家 / 戰鬥統計 / 外交關係 / 聯盟（含分數）/ 玩家分數 / 領地數，
+寫入 games/{gameID}/data/：當日首次報告為基準檔 day_{N}.json（納入趨勢並觸發面板重建），
+同日後續報告加時間戳另存為額外報告（不覆蓋基準、不進趨勢）。
+真實擷取時刻記錄在 reportedAt 欄位。
 
-前置條件：
-  1. 遊戲已在 Chrome 中開啟並登入（網址含 supremacy1914.com/game）。
-  2. Chrome 以遠端除錯啟動：
-       "C:/Program Files/Google/Chrome/Application/chrome.exe"
-         --remote-debugging-port=9222 --remote-allow-origins=*
-         --user-data-dir="C:/Users/<user>/chrome-debug-profile"
-     （Chrome 136+ 必須指定非預設 --user-data-dir，否則 9222 不生效）
-  3. 本機 Python 已安裝 websockets：  pip install websockets
-
-用法：
-  python extract_day.py            # 擷取當前遊戲日並重建儀表盤
-  python extract_day.py --no-build # 只擷取，不重建儀表盤
-
-同一遊戲日首次擷取寫入 day_{N}.json（基準，納入趨勢/變化）；
-同日再次擷取不覆蓋，改存 day_{N}_{YYYYMMDD_HHMMSS}.json（額外報告，不進趨勢）。
-真實擷取時刻記錄在檔案的 reportedAt 欄位。
+前置條件（Chrome 遠端除錯啟動、websockets）與用法見 README.md。
 """
 import asyncio
 import json
@@ -401,7 +385,8 @@ async def _run(no_build: bool):
                     print(f"[WARN] 無法從 GameInfo 推算切日鐘點，暫用預設 {SWITCH_FALLBACK}（不正確可在 games/{game_id}/meta.json 手調）。")
                 my_id = raw.get("myIdCandidate")
                 if my_id is None:
-                    my_id = int(os.environ.get("MY_ID", 22))
+                    # 偵測不到「我」時僅以 1 占位；真實值請在 games/{gameID}/meta.json 的 myID 手改
+                    my_id = 1
                 meta = {
                     "gameID": game_id,
                     "switchClock": switch_clock,

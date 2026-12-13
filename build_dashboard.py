@@ -10,6 +10,8 @@ import sys
 import glob
 import re
 
+from config import load_config
+
 try:
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
@@ -18,7 +20,9 @@ except Exception:
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 GAMES_DIR = os.path.join(BASE, "games")
-MY_ID = int(os.environ.get("MY_ID", 22))
+CFG = load_config()
+MY_ID = 1                           # meta.json 缺 myID 時的兜底（玩家 ID 隨機，僅占位；真實值在 games/{gid}/meta.json）
+TRACK_GAME_ID = CFG["trackGameID"]  # 面板預設開啟的對局；None = 取 gameID 最大者
 TOP = 15
 TOP_KDA = 10
 
@@ -242,13 +246,14 @@ def build_payload(day_data, my_id=None, prev_provinces=None, prev_relations=None
 
 
 # ── 渲染模板（共用）──
-def render_template(games, gorder, my_ids, extra_json="null"):
+def render_template(games, gorder, my_ids, extra_json="null", default_game=None):
     games_json = json.dumps(games, ensure_ascii=False)
     gorder_json = json.dumps(gorder)
     return (TEMPLATE
             .replace("__GAMES_JSON__", games_json)
             .replace("__GAME_ORDER_JSON__", gorder_json)
             .replace("__MY_IDS_JSON__", json.dumps(my_ids, ensure_ascii=False))
+            .replace("__DEFAULT_GAME_JSON__", json.dumps(default_game))
             .replace("__EXTRA_JSON__", extra_json))
 
 
@@ -271,7 +276,8 @@ def build_all():
         if not day_files:
             continue
         meta = load_meta(gid)
-        my_id = meta.get("myID", int(os.environ.get("MY_ID", 22)))
+        # 各局「我」的 ID：以 meta.json 為準（抽取時自動偵測寫入、可手改），無 meta 才用兜底
+        my_id = meta.get("myID", MY_ID)
         days = {}
         order = []
         prev_pc = None
@@ -294,7 +300,9 @@ def build_all():
     def _gid_key(g):
         return int(g) if g.isdigit() else g
     GAME_ORDER = sorted(GAMES.keys(), key=_gid_key)
-    MY_IDS = {gid: GAMES[gid].get("myID", 22) for gid in GAMES}
+    MY_IDS = {gid: GAMES[gid]["myID"] for gid in GAMES}
+    # 預設開啟的對局：config.json 的 trackGameID（存在於資料時），否則交給前端取最大 gameID
+    default_game = TRACK_GAME_ID if TRACK_GAME_ID in GAMES else None
 
     out_path = os.path.join(BASE, "supremacy1914_dashboard.html")
     if not GAMES:
@@ -306,7 +314,7 @@ def build_all():
         print("[WARN] 找不到任何 games/*/data/day_*.json，僅輸出空白提示頁。")
         return
 
-    html = render_template(GAMES, GAME_ORDER, MY_IDS, "null")
+    html = render_template(GAMES, GAME_ORDER, MY_IDS, "null", default_game=default_game)
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(html)
     print(f"[OK] {out_path} ({os.path.getsize(out_path)/1024:.1f} KB)")
@@ -332,7 +340,7 @@ def build_single(path):
     game_dir = os.path.dirname(data_dir)
     gid = os.path.basename(game_dir)
     meta = load_meta(gid)
-    my_id = meta.get("myID", int(os.environ.get("MY_ID", 22)))
+    my_id = meta.get("myID", MY_ID)
     # 單檔快照：嘗試載入同對局前一個基準日，套用「前一天領地=0 則移除」規則
     prev_pc = None
     prev_rel = None
@@ -710,11 +718,12 @@ const GAMES = __GAMES_JSON__;
 const GAME_ORDER = __GAME_ORDER_JSON__;
 const MY_IDS = __MY_IDS_JSON__;
 const EXTRA = __EXTRA_JSON__;
-let currentGame = GAME_ORDER[GAME_ORDER.length-1];
+const DEFAULT_GAME = __DEFAULT_GAME_JSON__;  // config.json 的 trackGameID，null 時取最大 gameID
+let currentGame = (DEFAULT_GAME && GAMES[DEFAULT_GAME]) ? DEFAULT_GAME : GAME_ORDER[GAME_ORDER.length-1];
 let DAYS = GAMES[currentGame].days;
 let DAY_ORDER = GAMES[currentGame].order;
 let currentDay = DAY_ORDER[DAY_ORDER.length-1];
-let MY_ID = MY_IDS[currentGame] || 22;
+let MY_ID = MY_IDS[currentGame] || null;
 let currentRows = [];
 let sortCol = 4, sortAsc = false;
 const charts = {};
@@ -1046,7 +1055,7 @@ function rebuildTrendPlayer(){
 }
 function setGame(gid){
   currentGame=String(gid);
-  MY_ID = MY_IDS[currentGame] || 22;
+  MY_ID = MY_IDS[currentGame] || null;
   DAYS=GAMES[currentGame].days;
   DAY_ORDER=GAMES[currentGame].order;
   currentDay=DAY_ORDER[DAY_ORDER.length-1];

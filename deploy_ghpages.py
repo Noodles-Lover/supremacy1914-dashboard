@@ -46,7 +46,7 @@ def find_git():
     優先順序：使用者安裝的 Git（含 manager-core）> Program Files Git > PATH git。
     """
     candidates = [
-        r"C:\Users\acer\Git\cmd\git.exe",
+        os.path.expanduser(r"~\Git\cmd\git.exe"),
         r"C:\Program Files\Git\cmd\git.exe",
         "git",
     ]
