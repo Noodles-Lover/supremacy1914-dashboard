@@ -1,30 +1,34 @@
-# Supremacy 1914 戰況面板
+# Supremacy 1914 War Dashboard
 
-透過 Chrome DevTools Protocol（CDP）讀取進行中的 Supremacy 1914 遊戲狀態，落地成每日 JSON 快照，
-再產生可切換「對局 / 遊戲日」的單頁戰況面板。面板部署於 GitHub Pages，每日定時更新。
+> **Language**: **English** (current) · [繁體中文](README.zh-Hant.md)
 
-🔗 **線上演示**：[noodles-lover.github.io/supremacy1914-dashboard](https://noodles-lover.github.io/supremacy1914-dashboard/)
+Reads the live game state of an ongoing Supremacy 1914 match via the Chrome DevTools Protocol (CDP),
+dumps it into daily JSON snapshots, and generates a single-page war dashboard with game / game-day
+switchers. The dashboard is deployed to GitHub Pages, with daily automation scripts included.
 
-## 功能特色
+🔗 **Live demo**: [noodles-lover.github.io/supremacy1914-dashboard](https://noodles-lover.github.io/supremacy1914-dashboard/)
 
-- **多對局 / 多遊戲日**：單一面板收錄所有對局與每日快照，下拉即時切換
-- **玩家視角**：可選擇以任一玩家身份觀看，個人概覽與趨勢圖連動
-- **戰況統計**：分數、擊殺、損失、KDA、領地與所屬聯盟
-- **趨勢與變化**：增量條形圖、指標隨遊戲日變化折線圖
-- **戰力 / 領土 / 聯盟**：排行圖表、聯盟分數佔比環形圖
-- **每日自動化**：Windows 工作排程定時擷取、重建並部署
-- **雙語介面**：繁體中文 / English
+## Features
 
-## 快速開始
+- **Multi-game / multi-day**: one dashboard covers all tracked matches and daily snapshots, switchable on the fly
+- **Player perspective**: view the game as any player; personal overview and trend charts are linked
+- **Battle stats**: score, kills, losses, K/D, provinces and coalition
+- **Trends & changes**: delta leaderboards, per-metric line charts across game days
+- **Power / provinces / coalitions**: ranking charts, coalition score share
+- **Daily automation**: Windows Task Scheduler-driven extract, rebuild and deploy
+- **Bilingual UI**: 繁體中文 / English
+- **Name display order**: nation-first or player-first, applied across the whole page, persisted in your browser
 
-### 需求
+## Getting Started
+
+### Requirements
 
 - Python 3.10+
-- Chrome 瀏覽器
-- `websockets` 套件
-- Git（部署到 GitHub Pages 時）
+- Chrome
+- `websockets` package
+- Git (for GitHub Pages deployment)
 
-### 安裝
+### Install
 
 ```bash
 git clone https://github.com/Noodles-Lover/supremacy1914-dashboard.git
@@ -32,55 +36,61 @@ cd supremacy1914-dashboard
 python -m pip install websockets
 ```
 
-### 啟動 Chrome 遠端除錯
+### Launch Chrome with Remote Debugging
 
-先登入遊戲，再以遠端除錯模式啟動 Chrome（Chrome 136+ 需指定獨立的 `user-data-dir`）。
+Log into the game first, then launch Chrome in remote-debugging mode (Chrome 136+ requires a dedicated
+`user-data-dir`).
 
-cmd / bash：
+cmd / bash:
 
 ```
 "C:/Program Files/Google/Chrome/Application/chrome.exe" --remote-debugging-port=9222 --remote-allow-origins=* --user-data-dir="C:/Users/<user>/chrome-debug-profile"
 ```
 
-PowerShell（須加呼叫操作符 `&`）：
+PowerShell (note the call operator `&`):
 
 ```powershell
 & "C:\Program Files\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222 --remote-allow-origins=* --user-data-dir="C:\Users\<user>\chrome-debug-profile"
 ```
 
-`<user>` 換成實際使用者名稱。debug profile 是獨立的資料目錄，首次啟動後須在該視窗登入遊戲，之後會保持登入態。
+Replace `<user>` with your actual username. The debug profile is a separate data directory: log into the
+game inside that window on first launch, and the session will persist afterwards.
 
-### 生成面板
-
-```bash
-python extract_day.py      # 擷取目前的遊戲日；當日首次擷取會「自動重建面板」，無須再手動執行下一條
-python build_dashboard.py  # 手動重建面板（例如資料或樣式變更後）；--single <json路徑> 可為單一快照生成獨立頁
-```
-
-以瀏覽器開啟生成的 `supremacy1914_dashboard.html` 即可查看；亦可用 `?gameID=<對局編號>` 直達單一對局（此時頁面不顯示對局切換器）。
-
-### 每日自動化（可選）
-
-遊戲進行中時，可讓整個流程每天自動跑（擷取 → 重建面板 → 部署到 GitHub Pages）：
+### Build the Dashboard
 
 ```bash
-python setup_automation.py   # 一次性：註冊 Windows 工作排程 Supremacy1914Daily
+python extract_day.py      # Extract the current game day; the day's FIRST extraction auto-rebuilds the dashboard
+python build_dashboard.py  # Manual rebuild (e.g. after data or style changes); --single <json path> builds a standalone page for one snapshot
 ```
 
-之後每天會於追蹤對局的切日鐘點（meta.json 的 `switchClock`）+ 3 分鐘自動執行並註冊排程（詳見下方「配置設定」）。注意：擷取依賴 CDP 讀取遊戲分頁，排程觸發時 Chrome 與遊戲分頁須保持開啟，窗口內會自動重試。不想用排程時，雙擊 `run_daily.bat` 也可手動跑一次完整流程。
+Open the generated `supremacy1914_dashboard.html` in a browser. You can also jump straight to one match
+with `?gameID=<gameID>` (the game switcher is hidden in that mode).
 
-## 腳本說明
+### Daily Automation (optional)
 
-| 腳本 | 用途 | 常用指令 |
+While a match is running, the whole pipeline can run itself every day (extract → rebuild → deploy to GitHub Pages):
+
+```bash
+python setup_automation.py   # One-time: registers the Windows scheduled task Supremacy1914Daily
+```
+
+From then on the pipeline runs daily at the tracked match's switch clock (`switchClock` in its `meta.json`)
+plus 3 minutes (see [Configuration](#configuration) below). Note: extraction reads the game tab via CDP, so
+Chrome and the game tab must stay open when the schedule fires; the script retries within a configurable
+window. Prefer no scheduler? Double-click `run_daily.bat` for a one-off manual run.
+
+## Scripts
+
+| Script | Purpose | Common commands |
 |---|---|---|
-| `extract_day.py` | 透過 CDP 從遊戲分頁擷取單日資料，寫入 `games/{gameID}/data/`；當日首次擷取會順便重建面板 | `python extract_day.py`<br>`python extract_day.py --no-build`（只擷取） |
-| `build_dashboard.py` | 讀取所有基準快照，內嵌資料生成單頁 HTML | `python build_dashboard.py`<br>`python build_dashboard.py --single <json路徑>`（單一快照） |
-| `run_daily.py` | 每日編排：確認遊戲日遞增後擷取、重建並部署 | `python run_daily.py` |
-| `run_daily.bat` | Windows 雙擊入口，含執行環境準備 | 雙擊執行 |
-| `deploy_ghpages.py` | 以 git worktree 將面板與資料推送至 `gh-pages` 分支 | `python deploy_ghpages.py`<br>`--no-push`（本機測試）<br>`--force`（重新部署） |
-| `setup_automation.py` | 註冊 Windows 工作排程 `Supremacy1914Daily` | `python setup_automation.py`（一次性） |
+| `extract_day.py` | Extracts one game day from the game tab via CDP into `games/{gameID}/data/`; the day's first extraction also rebuilds the dashboard | `python extract_day.py`<br>`python extract_day.py --no-build` (extract only) |
+| `build_dashboard.py` | Reads all baseline snapshots and generates the single-page HTML with embedded data | `python build_dashboard.py`<br>`python build_dashboard.py --single <json path>` (single snapshot) |
+| `run_daily.py` | Daily orchestrator: extract once the game day has advanced, rebuild, then deploy | `python run_daily.py` |
+| `run_daily.bat` | Double-click entry point for Windows, incl. environment bootstrap | double-click |
+| `deploy_ghpages.py` | Pushes the dashboard and data to the `gh-pages` branch via git worktree | `python deploy_ghpages.py`<br>`--no-push` (local test)<br>`--force` (redeploy) |
+| `setup_automation.py` | Registers the Windows scheduled task `Supremacy1914Daily` | `python setup_automation.py` (one-time) |
 
-## 資料結構
+## Data Layout
 
 ```
 games/
@@ -91,13 +101,16 @@ games/
         └── day_{N}_{timestamp}.json
 ```
 
-`{gameID}` 取自遊戲網址，`{N}` 為遊戲日天數。當日首次快照為基準檔，後續快照加時間戳獨立存檔（真實擷取時刻記錄在 `reportedAt` 欄位）。
-`meta.json` 由當日首次抽取自動寫入：`switchClock` 為推算的每日切日鐘點（排程時間 = switchClock + 3 分鐘，不可推算時用預設值，可手改）。
-面板資料取自公開統計（分數 / 擊殺 / 損失 / 領地 / 聯盟分數）。
+`{gameID}` comes from the game URL and `{N}` is the game-day number. The day's first snapshot is the baseline
+file; later snapshots that day are saved separately with a timestamp (the real extraction time is recorded in
+the `reportedAt` field).
+`meta.json` is written automatically by the day's first extraction: `switchClock` is the estimated daily
+game-day rollover time (schedule time = switchClock + 3 minutes).
+Dashboard data comes from public stats only (score / kills / losses / provinces / coalition score).
 
-## 配置設定
+## Configuration
 
-`config.json`（全專案唯一配置檔，由 `config.py` 統一載入）：
+`config.json` (the project's single config file, loaded uniformly by `config.py`):
 
 ```json
 {
@@ -107,14 +120,7 @@ games/
 }
 ```
 
-| 鍵 | 說明 |
+| Key | Description |
 |---|---|
-| `retryMinutes` / `retryWindowHours` | 窗口內重試間隔（分）、重試窗口時長（小時） |
-| `trackGameID` | 面板預設開啟的對局；`null` 時取 gameID 最大者。排程時間也依此對局的 `switchClock` 推算 |
-
-排程時間不入配置：由追蹤對局的 `switchClock` + 3 分鐘推得（`config.py` 統一計算），每日成功擷取後會自動檢查並重註冊排程，對局切換或 `switchClock` 手調後無需重跑 setup。
-
-「我」的玩家 ID 在面板網頁內設置（「我的視角」區右上角下拉），選擇按 gameID 保存在瀏覽器 localStorage，不寫入任何檔案。
-
-修改排程時間後重跑 `python setup_automation.py` 即生效。部署以遊戲日較上次遞增為條件，時間設定留有緩衝即可。
-本機推送使用 HTTPS + Git Credential Manager。
+| `retryMinutes` / `retryWindowHours` | Retry interval (minutes) and retry window length (hours) within the schedule window |
+| `trackGameID` | The match the dashboard opens by default; `null` falls back to the largest gameID. The schedule time is also derived from this match's `switchClock` |
