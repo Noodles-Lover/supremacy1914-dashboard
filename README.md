@@ -57,7 +57,7 @@ python extract_day.py      # 擷取目前的遊戲日；當日首次擷取會「
 python build_dashboard.py  # 手動重建面板（例如資料或樣式變更後）；--single <json路徑> 可為單一快照生成獨立頁
 ```
 
-以瀏覽器開啟生成的 `supremacy1914_dashboard.html` 即可查看。
+以瀏覽器開啟生成的 `supremacy1914_dashboard.html` 即可查看；亦可用 `?gameID=<對局編號>` 直達單一對局（此時頁面不顯示對局切換器）。
 
 ### 每日自動化（可選）
 

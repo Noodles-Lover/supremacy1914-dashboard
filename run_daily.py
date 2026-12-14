@@ -24,6 +24,7 @@ Supremacy 1914 — 每日自動化腳本（由 Windows 工作排程器於排程�
 import os
 import sys
 import json
+import re
 import time
 import glob
 import shutil
@@ -56,15 +57,20 @@ except Exception:
     _logf = None
 
 
-def max_day_in_games():
-    """回傳所有對局中最大的遊戲日，用於判斷是否真的切到新的一天。"""
-    best = 0
+def day_map_in_games():
+    """回傳 {gameID: 基準檔最大遊戲日}。多對局並存時各局獨立追蹤推進，
+    避免某一局的高遊戲日（如舊對局 day 5）擋住另一局的推進判定。"""
+    best = {}
     for fp in glob.glob(os.path.join(BASE, "games", "*", "data", "day_*.json")):
+        if not re.match(r"day_\d+\.json$", os.path.basename(fp)):
+            continue  # 排除同日額外報告（加時間戳）
         try:
-            d = json.load(open(fp, encoding="utf-8"))
+            with open(fp, encoding="utf-8") as f:
+                d = json.load(f)
             day = d.get("day")
-            if isinstance(day, int) and day > best:
-                best = day
+            if isinstance(day, int):
+                gid = os.path.basename(os.path.dirname(os.path.dirname(fp)))
+                best[gid] = max(day, best.get(gid, 0))
         except Exception:
             pass
     return best
@@ -193,21 +199,21 @@ def main():
     retry_min = int(cfg.get("retryMinutes", 10))
     window_h = float(cfg.get("retryWindowHours", 4))
     deadline = time.time() + window_h * 3600
-    prev_day = max_day_in_games()
+    prev_days = day_map_in_games()
 
     def try_once():
         """執行一次擷取並判斷是否推進到新的一天。回傳 (advanced, status)。
         status: 'advanced'（成功推進）/ 'same'（擷取成功但遊戲日未推進）/ 'fail'（擷取失敗）。"""
         if not run_extract():
             return False, "fail"
-        new_day = max_day_in_games()
-        if prev_day and new_day > prev_day:
-            log(f"偵測到遊戲日推進 {prev_day} → {new_day}，準備提交。")
+        new_days = day_map_in_games()
+        advanced = {g: f"{prev_days.get(g, '新對局')} → {nd}"
+                    for g, nd in new_days.items()
+                    if g not in prev_days or nd > prev_days[g]}
+        if advanced:
+            log(f"偵測到遊戲日推進：{advanced}，準備提交。")
             return True, "advanced"
-        if new_day == prev_day:
-            return False, "same"
-        log(f"遊戲日 = {new_day}，準備提交。")
-        return True, "advanced"
+        return False, "same"
 
     def enter_retry_loop():
         """窗口失敗或手動模式：保留視窗，等待使用者按 Enter 立即重試（Ctrl+C 退出）。"""
@@ -222,7 +228,7 @@ def main():
             if ok:
                 return True
             if status == "same":
-                log(f"遊戲日仍為 {prev_day}（尚未切到新的一天），再按 Enter 重試…")
+                log(f"各對局遊戲日無變化（{prev_days or '無資料'}），再按 Enter 重試…")
             else:
                 log("遊戲分頁尚未就緒，再按 Enter 重試…")
 
@@ -232,7 +238,7 @@ def main():
     interactive = sys.stdin.isatty()
 
     if interactive:
-        log(f"[手動模式] 上次遊戲日 = {prev_day or '未知'}；先嘗試一次擷取…")
+        log(f"[手動模式] 各對局遊戲日 = {prev_days or '未知'}；先嘗試一次擷取…")
         ok, status = try_once()
         advanced = ok
         if not advanced:
@@ -240,7 +246,7 @@ def main():
                 f"按 Enter 立即重試（Ctrl+C 退出）。")
             advanced = enter_retry_loop()
     else:
-        log(f"上次遊戲日 = {prev_day or '未知'}；開始擷取（每 {retry_min} 分重試，窗口 {window_h}h）…")
+        log(f"各對局遊戲日 = {prev_days or '未知'}；開始擷取（每 {retry_min} 分重試，窗口 {window_h}h）…")
         advanced = False
         while time.time() < deadline:
             ok, status = try_once()
@@ -248,7 +254,7 @@ def main():
                 advanced = True
                 break
             if status == "same":
-                log(f"遊戲日仍為 {prev_day}（尚未切到新的一天），{retry_min} 分後重試…")
+                log(f"各對局遊戲日無變化（{prev_days or '無資料'}），{retry_min} 分後重試…")
             else:
                 log(f"遊戲分頁尚未就緒，{retry_min} 分後重試…")
             time.sleep(retry_min * 60)

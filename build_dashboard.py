@@ -41,13 +41,6 @@ def load_day(path):
         return json.load(f)
 
 
-def pid_nationname(player_lookup, pid):
-    p = player_lookup.get(pid)
-    if p:
-        return f'{p["nation"]} ({p["name"]})'
-    return f"玩家 {pid}"
-
-
 def get_province_counts(day_data):
     """回傳 {str(playerID): 領地數}。被消滅（領地=0）的玩家不會出現在鍵中。"""
     return {str(k): v for k, v in day_data.get("provinceCounts", {}).items()}
@@ -129,14 +122,13 @@ def build_payload(day_data, prev_provinces=None, prev_relations=None):
     all_human.sort(key=lambda r: r["score"], reverse=True)
 
     # ── charts data ──
+    # 名稱標籤不入 payload：僅附玩家 id，前端依「國家/玩家優先」設定動態格式化
     by_kda = sorted(all_human, key=lambda r: r["kda"], reverse=True)[:TOP_KDA]
-    kda_labels = [f"{r['nation']} ({r['name']})" for r in by_kda]
 
     top5_kills = sorted(all_human, key=lambda r: r["kills"], reverse=True)[:5]
     top5_losses = sorted(all_human, key=lambda r: r["losses"], reverse=True)[:5]
 
     by_provinces = sorted([r for r in all_human if r["provinces"] > 0], key=lambda r: r["provinces"], reverse=True)[:TOP]
-    prov_labels = [f"{r['nation']} ({r['name']})" for r in by_provinces]
     prov_vals = [r["provinces"] for r in by_provinces]
 
     coal_sorted = sorted(coalitions, key=lambda c: c["score"], reverse=True)
@@ -146,18 +138,16 @@ def build_payload(day_data, prev_provinces=None, prev_relations=None):
     coal_solid = [fix_alpha(c["primaryColor"], 1) for c in coal_sorted]
 
     by_score = sorted(all_human, key=lambda r: r["score"], reverse=True)[:TOP]
-    score_labels = [f"{r['nation']} ({r['name']})" for r in by_score]
     score_vals = [r["score"] for r in by_score]
 
     # ── coalition detail (for JS) ──
-    # 「我的聯盟」標註由前端依使用者選擇的 myID 計算，此處僅附原始 teamID
+    # 「我的聯盟」標註由前端依使用者選擇的 myID 計算；成員名稱由前端依 roster 動態格式化
     coal_detail = []
     for c in coal_sorted:
-        members_s = ", ".join([pid_nationname(player_lookup, m) for m in c["memberIDs"]]) or "—"
         coal_detail.append({
             "name": c["name"], "score": c["score"], "teamID": c["teamID"],
             "solid": fix_alpha(c["primaryColor"], 1),
-            "memberCount": len(c["memberIDs"]), "members": members_s,
+            "memberCount": len(c["memberIDs"]), "memberIDs": c["memberIDs"],
         })
 
     # ── full table rows (for JS sortable) ──
@@ -192,11 +182,13 @@ def build_payload(day_data, prev_provinces=None, prev_relations=None):
             "reportedAt": day_data.get("reportedAt"),
         },
         "charts": {
-            "kda": {"labels": kda_labels, "kills": [r["kills"] for r in by_kda], "losses": [r["losses"] for r in by_kda]},
-            "prov": {"labels": prov_labels, "vals": prov_vals},
+            "kda": {"ids": [r["id"] for r in by_kda], "kills": [r["kills"] for r in by_kda], "losses": [r["losses"] for r in by_kda]},
+            "prov": {"ids": [r["id"] for r in by_provinces], "vals": prov_vals},
             "coal": {"labels": coal_labels, "scores": coal_scores, "colors": coal_colors, "solid": coal_solid},
-            "score": {"labels": score_labels, "vals": score_vals},
+            "score": {"ids": [r["id"] for r in by_score], "vals": score_vals},
         },
+        # 全員名冊（含 AI / 已亡國）：前端格式化聯盟成員等任意 id 的名稱
+        "roster": {str(p["id"]): {"name": p["name"], "nation": p["nation"]} for p in players},
         "top5Kills": [{"name": r["name"], "nation": r["nation"], "val": r["kills"]} for r in top5_kills],
         "top5Losses": [{"name": r["name"], "nation": r["nation"], "val": r["losses"]} for r in top5_losses],
         "coalitions": coal_detail,
@@ -462,9 +454,11 @@ header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-
 .trend-player select:focus{outline:none;border-color:var(--accent);}
 
 /* table of contents — jump nav */
+/* 磨砂玻璃：底色比頁面亮一階 + 微透明 + blur，與頁面明顯區隔 */
 .toc{position:sticky;top:12px;z-index:50;display:flex;gap:7px;flex-wrap:wrap;
-  background:rgba(12,15,22,0.82);backdrop-filter:blur(14px) saturate(120%);
-  border:1px solid var(--border);border-radius:14px;padding:10px 13px;margin-bottom:26px;box-shadow:var(--shadow);}
+  background:rgba(30,38,58,0.55);backdrop-filter:blur(12px) saturate(140%);
+  -webkit-backdrop-filter:blur(12px) saturate(140%);
+  border:1px solid var(--border-strong);border-radius:14px;padding:10px 13px;margin-bottom:26px;box-shadow:var(--shadow);}
 .toc a{color:var(--dim);text-decoration:none;font-size:0.8rem;font-weight:600;
   padding:6px 13px;border-radius:9px;border:1px solid transparent;white-space:nowrap;
   transition:all .3s cubic-bezier(.16,1,.3,1);}
@@ -570,6 +564,10 @@ table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
   </div>
   <div class="controls">
     <div class="day-control">
+      <span class="day-label" data-i18n="lbl_order">顯示</span>
+      <span class="trend-player" style="margin:0;"><select id="nameOrderSel"></select></span>
+    </div>
+    <div class="day-control">
       <span class="day-label" data-i18n="lbl_lang">語言</span>
       <div class="lang-switch" id="langSwitch" role="group" aria-label="language switch">
         <button type="button" data-lang="zh">中文</button>
@@ -667,7 +665,10 @@ const GAMES = __GAMES_JSON__;
 const GAME_ORDER = __GAME_ORDER_JSON__;
 const EXTRA = __EXTRA_JSON__;
 const DEFAULT_GAME = __DEFAULT_GAME_JSON__;  // config.json 的 trackGameID，null 時取最大 gameID
-let currentGame = (DEFAULT_GAME && GAMES[DEFAULT_GAME]) ? DEFAULT_GAME : GAME_ORDER[GAME_ORDER.length-1];
+// URL query 指定單一對局（?gameID=xxx）時鎖定該對局並隱藏對局切換器
+const QGAME = new URLSearchParams(location.search).get('gameID');
+let currentGame = (QGAME && GAMES[QGAME]) ? QGAME
+  : ((DEFAULT_GAME && GAMES[DEFAULT_GAME]) ? DEFAULT_GAME : GAME_ORDER[GAME_ORDER.length-1]);
 let DAYS = GAMES[currentGame].days;
 let DAY_ORDER = GAMES[currentGame].order;
 let currentDay = DAY_ORDER[DAY_ORDER.length-1];
@@ -675,6 +676,19 @@ let currentDay = DAY_ORDER[DAY_ORDER.length-1];
 function loadMyId(gid){ try{ const v=localStorage.getItem('myID_'+gid); return v ? +v : null; }catch(e){ return null; } }
 function saveMyId(gid, id){ try{ localStorage.setItem('myID_'+gid, id==null?'':String(id)); }catch(e){} }
 let MY_ID = loadMyId(currentGame);
+// 名稱顯示優先序（'nation' | 'player'）：影響頁面所有名稱顯示——
+// 上下兩行形式的主/次行，與 X (Y) 形式的括號內外，存於 localStorage
+function loadNameOrder(){ try{ return localStorage.getItem('nameOrder') || 'nation'; }catch(e){ return 'nation'; } }
+let NAME_ORDER = loadNameOrder();
+function fmtPair(name, nation){
+  if(!nation) return name;      // AI 玩家常無國家名，退化為單名
+  if(!name) return nation;
+  return NAME_ORDER==='nation' ? `${nation} (${name})` : `${name} (${nation})`;
+}
+function rosterName(d, pid){
+  const r=d.roster && d.roster[pid];
+  return r ? fmtPair(r.name, r.nation) : `${t('player_x')} ${pid}`;
+}
 let currentRows = [];
 let sortCol = 4, sortAsc = false;
 const charts = {};
@@ -682,7 +696,7 @@ const charts = {};
 // ── i18n：繁體中文 / English（英文術語對齊 Supremacy 1914 遊戲內用語）──
 const I18N = {
   zh: {
-    lbl_game:'對局', lbl_day:'遊戲日', lbl_lang:'語言',
+    lbl_game:'對局', lbl_day:'遊戲日', lbl_lang:'語言', lbl_order:'顯示', nopt_nation:'國家優先', nopt_player:'玩家優先',
     toc_me:'我的視角', toc_power:'戰力排行', toc_prov:'領土控制', toc_coal:'聯盟動態', toc_score:'分數排行', toc_all:'全部玩家', toc_trend:'趨勢與變化',
     sec_me:'我的視角', sec_power:'戰力排行', sec_prov:'領土控制', sec_coal:'聯盟動態', sec_score:'分數排行', sec_all:'全部玩家', sec_trend:'趨勢與變化',
     h3_kda:'擊殺 / 陣亡 TOP 10（按擊殺比排序）',
@@ -708,7 +722,7 @@ const I18N = {
     me_pick_ph:'選擇玩家…', me_pick:'請於上方下拉選單選擇「我」的玩家 ID，選擇會依對局保存在瀏覽器本地。',
   },
   en: {
-    lbl_game:'Game', lbl_day:'Game Day', lbl_lang:'Language',
+    lbl_game:'Game', lbl_day:'Game Day', lbl_lang:'Language', lbl_order:'Display', nopt_nation:'Nation first', nopt_player:'Player first',
     toc_me:'My View', toc_power:'Power Ranking', toc_prov:'Territory', toc_coal:'Coalitions', toc_score:'Score Ranking', toc_all:'All Players', toc_trend:'Trends & Changes',
     sec_me:'My View', sec_power:'Power Ranking', sec_prov:'Territory Control', sec_coal:'Coalition Activity', sec_score:'Score Ranking', sec_all:'All Players', sec_trend:'Trends & Changes',
     h3_kda:'Top 10 Kills / Losses (by K/D)',
@@ -754,8 +768,8 @@ function fmtTime(iso){
   const p=n=>String(n).padStart(2,'0');
   return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
 }
-function HEADERS(){ return [t('col_id'),t('col_player'),t('col_nation'),t('col_coal'),t('col_score'),t('col_kills'),t('col_losses'),t('col_kda'),t('col_captured'),t('col_lost'),t('col_provinces'),t('col_enemy')]; }
-const COLS = ['id','name','nation','teamLabel','score','kills','losses','kda','captured','lost','provinces','enemies'];
+function HEADERS(){ return [t('col_id'),t('col_player'),t('col_coal'),t('col_score'),t('col_kills'),t('col_losses'),t('col_kda'),t('col_captured'),t('col_lost'),t('col_provinces'),t('col_enemy')]; }
+const COLS = ['id','name','teamLabel','score','kills','losses','kda','captured','lost','provinces','enemies'];
 
 const baseOpts = {
   responsive:true, maintainAspectRatio:false,
@@ -787,10 +801,13 @@ function mePlaceholder(){
 }
 function heroHtml(m, prevMe){
   const dl = (k,g)=> deltaChip(m[k], prevMe?prevMe[k]:null, g);
+  const nameLine = NAME_ORDER==='nation'
+    ? `${esc(m.nation)} <span class="dim" style="font-size:0.95rem;">(${esc(m.name)})</span>`
+    : `${esc(m.name)} <span class="dim" style="font-size:0.95rem;">(${esc(m.nation)})</span>`;
   return `<div class="card hero">
     <div class="hero-avatar">${m.id}</div>
     <div>
-      <div class="hero-name">${esc(m.name)} <span class="dim" style="font-size:0.95rem;">(${esc(m.nation)})</span></div>
+      <div class="hero-name">${nameLine}</div>
       <div class="hero-nation">${t('hero_coal')}${m.teamLabel ? esc(m.teamLabel) : t('no_coalition')}</div>
       <div class="hero-stats">
         ${stat(m.score,t('hero_score'),'p',dl('score',true))}${stat(m.kills,t('hero_kills'),'g',dl('kills',true))}${stat(m.losses,t('hero_losses'),'r',dl('losses',false))}
@@ -800,32 +817,40 @@ function heroHtml(m, prevMe){
 }
 // 敵對關係公開可見（宣戰為公開資訊）；盟友關係為私密情報，不顯示
 function dipHtml(m){
-  const enemy = m.enemies.map(e=>`<span class="tag tag-war${e.isNew?' war-new':''}">${esc(e.nation)} (${esc(e.name)})</span>`).join('');
+  const enemy = m.enemies.map(e=>`<span class="tag tag-war${e.isNew?' war-new':''}">${fmtPair(e.name, e.nation)}</span>`).join('');
   const newCount = m.enemies.filter(e=>e.isNew).length;
   return `<div class="card dip"><h3>${t('dip_title')}</h3>
     <div class="dip-block"><div class="dip-label war">${t('dip_enemy')} (${m.enemies.length}${t('unit_ppl')}${newCount?' · '+t('dip_newenemy'):''})</div><div class="tag-row">${enemy||'—'}</div></div>
   </div>`;
 }
 function enemyHtml(d, m){
+  // 主要欄（strong）依優先序顯示國家或玩家
+  const k1 = NAME_ORDER==='nation' ? 'nation' : 'name';
+  const k2 = NAME_ORDER==='nation' ? 'name' : 'nation';
+  const h1 = NAME_ORDER==='nation' ? 'col_nation' : 'col_player';
+  const h2 = NAME_ORDER==='nation' ? 'col_player' : 'col_nation';
   const rows = m.enemies.map(e=>{
     const r = d.tableRows.find(x=>x.id===e.id);
     if(!r) return '';
-    return `<tr><td class="strong">${esc(r.name)}</td><td class="dim">${esc(r.nation)}</td>
+    return `<tr><td class="strong">${esc(r[k1])}</td><td class="dim">${esc(r[k2])}</td>
     <td class="accent">${r.score}</td><td class="green">${r.kills}</td><td class="red">${r.losses}</td>
     <td class="${r.kdaCls}">${r.kda}</td><td class="gold">${r.captured}</td><td class="dim">${r.lost}</td>
     <td>${r.provinces}</td></tr>`;
   }).join('');
   return `<div class="card ally-intel"><h3>${t('enemy_title')}</h3>
     <div class="table-wrap"><table class="dt"><thead><tr>
-      <th>${t('col_player')}</th><th>${t('col_nation')}</th><th>${t('col_score')}</th><th>${t('col_kills')}</th><th>${t('col_losses')}</th><th>${t('col_kda')}</th><th>${t('col_captured')}</th><th>${t('col_lost')}</th><th>${t('col_provinces')}</th>
+      <th>${t(h1)}</th><th>${t(h2)}</th><th>${t('col_score')}</th><th>${t('col_kills')}</th><th>${t('col_losses')}</th><th>${t('col_kda')}</th><th>${t('col_captured')}</th><th>${t('col_lost')}</th><th>${t('col_provinces')}</th>
     </tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 function top5Html(d){
+  const info = r => (NAME_ORDER==='nation'
+    ? `${esc(r.nation)}<span class="n">${esc(r.name)}</span>`
+    : `${esc(r.name)}<span class="n">${esc(r.nation)}</span>`);
   const k = d.top5Kills.map((r,i)=>`<li><span class="rank r${i+1}">${i+1}</span>
-    <span class="info">${esc(r.name)}<span class="n">${esc(r.nation)}</span></span>
+    <span class="info">${info(r)}</span>
     <span class="val green">${r.val}</span></li>`).join('');
   const l = d.top5Losses.map((r,i)=>`<li><span class="rank r${i+1}">${i+1}</span>
-    <span class="info">${esc(r.name)}<span class="n">${esc(r.nation)}</span></span>
+    <span class="info">${info(r)}</span>
     <span class="val red">${r.val}</span></li>`).join('');
   return `<div class="card stats"><h3>${t('top5_kills')}</h3><ul class="top5">${k}</ul></div>
     <div class="card stats"><h3>${t('top5_losses')}</h3><ul class="top5">${l}</ul></div>`;
@@ -836,21 +861,24 @@ function coalHtml(d, m){
     return `<div class="coal-row${mine?' coal-mine':''}">
     <span class="coal-dot" style="background:${c.solid}"></span>
     <span class="coal-name">${esc(c.name)}${mine?' ★':''}</span>
-    <span class="coal-meta">${c.memberCount}${t('coal_members')}${esc(c.members)}</span>
+    <span class="coal-meta">${c.memberCount}${t('coal_members')}${c.memberIDs.map(id=>rosterName(d,id)).join(', ')||'—'}</span>
     <span class="coal-score" style="color:${c.solid}">${c.score}</span></div>`;}).join('');
   return `<div class="card coal-detail"><h3>${t('coal_title').replace('{n}', d.coalitions.length)}</h3>${rows}</div>`;
 }
 function enemyTags(arr){
   if(!arr || !arr.length) return '—';
-  return arr.map(e=>`<span class="enemy${e.isNew?' war-new':''}">${esc(e.nation)} (${esc(e.name)})</span>`).join(sep());
+  return arr.map(e=>`<span class="enemy${e.isNew?' war-new':''}">${fmtPair(e.name, e.nation)}</span>`).join(sep());
 }
 function buildTable(rows){
   const head = HEADERS().map((h,i)=>`<th onclick="sortTable(${i})">${h}${i===sortCol?' '+(sortAsc?'▲':'▼'):''}</th>`).join('');
-  const body = rows.map(r=>`<tr class="${r.id===MY_ID?'me':''}"><td>${r.id}</td><td>${esc(r.name)}</td>
-    <td class="dim">${esc(r.nation)}</td><td>${r.teamLabel ? esc(r.teamLabel) : t('no_coalition')}</td><td class="accent">${r.score}</td>
-    <td>${r.kills}</td><td>${r.losses}</td><td class="${r.kdaCls}">${r.kda}</td>
+  const body = rows.map(r=>{
+    const prim = NAME_ORDER==='nation' ? r.nation : r.name;
+    const sec  = NAME_ORDER==='nation' ? r.name : r.nation;
+    return `<tr class="${r.id===MY_ID?'me':''}"><td>${r.id}</td><td>${esc(prim)}<br><span class="dim">${esc(sec)}</span></td>
+    <td>${r.teamLabel ? esc(r.teamLabel) : t('no_coalition')}</td><td class="accent">${r.score}</td>
+    <td class="green">${r.kills}</td><td class="red">${r.losses}</td><td class="${r.kdaCls}">${r.kda}</td>
     <td>${r.captured}</td><td class="dim">${r.lost}</td><td>${r.provinces}</td>
-    <td class="enemy">${enemyTags(r.enemies)}</td></tr>`).join('');
+    <td class="enemy">${enemyTags(r.enemies)}</td></tr>`;}).join('');
   document.getElementById('fullTable').innerHTML =
     `<div class="card"><h3>${t('table_title').replace('{n}', rows.length)}</h3>
      <div class="table-wrap"><table class="dt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
@@ -867,17 +895,18 @@ function buildCharts(d){
   Object.values(charts).forEach(c=>c.destroy());
   const cl=id=>document.getElementById(id).getContext('2d');
   const c=d.charts;
-  charts.kda=new Chart(cl('chartKDA'),{type:'bar',data:{labels:c.kda.labels,datasets:[
+  const nm = ids => ids.map(id=>rosterName(d,id));
+  charts.kda=new Chart(cl('chartKDA'),{type:'bar',data:{labels:nm(c.kda.ids),datasets:[
     {label:t('chart_kills'),data:c.kda.kills,backgroundColor:'rgba(63,185,104,0.78)',borderRadius:3,barThickness:11},
     {label:t('chart_losses'),data:c.kda.losses,backgroundColor:'rgba(239,83,80,0.55)',borderRadius:3,barThickness:11}
   ]},options:{...baseOpts,indexAxis:'y',plugins:{...baseOpts.plugins,tooltip:{mode:'index'}}}});
-  charts.prov=new Chart(cl('chartProv'),{type:'bar',data:{labels:c.prov.labels,datasets:[
+  charts.prov=new Chart(cl('chartProv'),{type:'bar',data:{labels:nm(c.prov.ids),datasets:[
     {label:t('chart_prov'),data:c.prov.vals,backgroundColor:'rgba(224,168,90,0.68)',borderRadius:3,barThickness:14}
   ]},options:{...baseOpts,indexAxis:'y',plugins:{legend:{display:false}}}});
   charts.coal=new Chart(cl('chartCoal'),{type:'bar',data:{labels:c.coal.labels,datasets:[
     {label:t('chart_coalscore'),data:c.coal.scores,backgroundColor:c.coal.colors,borderRadius:4,barThickness:30}
   ]},options:{...baseOpts,indexAxis:'y',plugins:{legend:{display:false}}}});
-  charts.score=new Chart(cl('chartScore'),{type:'bar',data:{labels:c.score.labels,datasets:[
+  charts.score=new Chart(cl('chartScore'),{type:'bar',data:{labels:nm(c.score.ids),datasets:[
     {label:t('chart_score'),data:c.score.vals,backgroundColor:'rgba(232,196,104,0.68)',borderRadius:3,barThickness:14}
   ]},options:{...baseOpts,indexAxis:'y',plugins:{legend:{display:false}}}});
 }
@@ -918,6 +947,10 @@ function renderExtraBanner(){
 
 function buildLeaderboard(d, pDay){
   const lb=document.getElementById('leaderboard');
+  // 名稱主/次行依優先序顯示（nm=主要、nt=次要）
+  const lbPair = (name, nation) => (NAME_ORDER==='nation'
+    ? `<span class="nm">${esc(nation)}</span><span class="nt">${esc(name)}</span>`
+    : `<span class="nm">${esc(name)}</span><span class="nt">${esc(nation)}</span>`);
   if(pDay===null){
     lb.innerHTML=`<div class="card" style="grid-column:1/-1;text-align:center;color:var(--dim);padding:34px;">${t('lb_needtwo')}</div>`;
     return;
@@ -936,14 +969,14 @@ function buildLeaderboard(d, pDay){
     if(!moves.length) return `<div class="lb-empty">${t('lb_nochange')}</div>`;
     return `<ul class="lb-list">`+moves.map((m,i)=>`<li>
       <span class="lb-rank ${i<3?'r'+(i+1):''}">${i+1}</span>
-      <span class="lb-name"><span class="nm">${esc(m.name)}</span><span class="nt">${esc(m.nation||'')}</span></span>
+      <span class="lb-name">${m.nation!=null ? lbPair(m.name, m.nation) : `<span class="nm">${esc(m.name)}</span>`}</span>
       <span class="lb-delta up">▲${m.dv}</span></li>`).join('')+`</ul>`;
   };
   const defeated=(d.defeated||[]);
   const defeatedCard=`<div class="lb-card" style="grid-column:1/-1;border-color:rgba(239,83,80,0.35);background:linear-gradient(135deg,rgba(239,83,80,0.10),rgba(20,26,40,0.5));"><h4 style="color:var(--red)">${t('defeated_title')}</h4>${defeated.length
     ? `<ul class="lb-list">`+defeated.map(m=>`<li>
         <span class="lb-rank" style="background:rgba(239,83,80,0.2);color:var(--red)">✕</span>
-        <span class="lb-name"><span class="nm">${esc(m.name)}</span><span class="nt">${esc(m.nation||'')}</span></span>
+        <span class="lb-name">${lbPair(m.name, m.nation)}</span>
       </li>`).join('')+`</ul>`
     : `<div class="lb-empty">${t('defeated_none')}</div>`}</div>`;
   lb.innerHTML=card(t('lb_score'),listHtml(scoreMoves))+card(t('lb_prov'),listHtml(provMoves))+card(t('lb_coal'),listHtml(coalMoves))+defeatedCard;
@@ -960,9 +993,7 @@ const TREND_METRICS=[
 let trendMetric='score';
 let trendChart=null;
 function playerName(pid){
-  const rows=DAYS[DAY_ORDER[DAY_ORDER.length-1]].tableRows;
-  const r=rows.find(x=>x.id===pid);
-  return r ? `${r.name} (${r.nation})` : `${t('player_x')} ${pid}`;
+  return rosterName(DAYS[DAY_ORDER[DAY_ORDER.length-1]], pid);
 }
 function trendSeries(key, pid){
   return DAY_ORDER.map(day=>{
@@ -1010,7 +1041,7 @@ function rebuildTrendPlayer(){
   const sel=document.getElementById('trendPlayer');
   sel.innerHTML='';
   const latestRows=DAYS[DAY_ORDER[DAY_ORDER.length-1]].tableRows.slice().sort((a,b)=>b.score-a.score);
-  latestRows.forEach(r=>{ const o=document.createElement('option'); o.value=r.id; o.textContent=`${r.name} (${r.nation})`; sel.appendChild(o); });
+  latestRows.forEach(r=>{ const o=document.createElement('option'); o.value=r.id; o.textContent=fmtPair(r.name, r.nation); sel.appendChild(o); });
   if(MY_ID!=null && latestRows.some(r=>r.id===MY_ID)) sel.value=String(MY_ID);
 }
 // 「我的ID」下拉：選擇即時刷新我的視角，並按 gameID 存於 localStorage
@@ -1019,7 +1050,7 @@ function rebuildMeSelect(){
   sel.innerHTML='';
   const ph=document.createElement('option'); ph.value=''; ph.textContent=t('me_pick_ph'); sel.appendChild(ph);
   const rows=DAYS[currentDay].tableRows.slice().sort((a,b)=>b.score-a.score);
-  rows.forEach(r=>{ const o=document.createElement('option'); o.value=r.id; o.textContent=`${r.name} (${r.nation})`; sel.appendChild(o); });
+  rows.forEach(r=>{ const o=document.createElement('option'); o.value=r.id; o.textContent=fmtPair(r.name, r.nation); sel.appendChild(o); });
   if(MY_ID!=null && rows.some(r=>r.id===MY_ID)) sel.value=String(MY_ID);
 }
 function setGame(gid){
@@ -1044,6 +1075,15 @@ GAME_ORDER.forEach(gid=>{
   b.onclick=()=>{ setGame(gid); };
   gp.appendChild(b);
 });
+if (QGAME && GAMES[QGAME]) gp.closest('.day-control').style.display='none';
+// 顯示優先序下拉：切換後整頁所有名稱顯示即時跟隨
+function rebuildOrderSel(){
+  const sel=document.getElementById('nameOrderSel');
+  sel.innerHTML='';
+  const o1=document.createElement('option'); o1.value='nation'; o1.textContent=t('nopt_nation'); sel.appendChild(o1);
+  const o2=document.createElement('option'); o2.value='player'; o2.textContent=t('nopt_player'); sel.appendChild(o2);
+  sel.value=NAME_ORDER;
+}
 // 建立日選擇器（初始對局）+ 趨勢玩家下拉 + 我的ID 下拉
 rebuildDayPills();
 const sel=document.getElementById('trendPlayer');
@@ -1055,6 +1095,16 @@ meSel.onchange=()=>{
   MY_ID = meSel.value ? +meSel.value : null;
   saveMyId(currentGame, MY_ID);
   render(currentDay);
+};
+const noSel=document.getElementById('nameOrderSel');
+rebuildOrderSel();
+noSel.onchange=()=>{
+  NAME_ORDER = noSel.value;
+  try{ localStorage.setItem('nameOrder', NAME_ORDER); }catch(e){}
+  render(currentDay);
+  rebuildMeSelect();
+  rebuildTrendPlayer();
+  buildTrendChart();
 };
 
 // 目錄跳轉：捲動時高亮當前章節
@@ -1077,6 +1127,7 @@ function setLang(l){
   langBtns.forEach(b=>b.classList.toggle('active', b.dataset.lang===l));
   applyStaticText();
   renderExtraBanner();
+  rebuildOrderSel();
   rebuildMeSelect();
   render(currentDay);
   buildTrendChart();
