@@ -1,0 +1,867 @@
+{
+  "day": 2,
+  "victoryPoints": 1000,
+  "players": [
+    {
+      "id": 0,
+      "name": "player0",
+      "nation": "",
+      "team": 0,
+      "color": "rgba(192,192,192,255)",
+      "capital": -1,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 1,
+      "name": "peterli8787",
+      "nation": "Great Britain",
+      "team": 4,
+      "color": "rgba(246,130,77,255)",
+      "capital": 116,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 2,
+      "name": "user165358870",
+      "nation": "France",
+      "team": 0,
+      "color": "rgba(151,36,24,255)",
+      "capital": -1,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 3,
+      "name": "vsamuel2500",
+      "nation": "The German Empire",
+      "team": 1,
+      "color": "rgba(70,128,118,255)",
+      "capital": 4,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 4,
+      "name": "Rimuru Tempest  -",
+      "nation": "Italy",
+      "team": 0,
+      "color": "rgba(241,221,81,255)",
+      "capital": 64,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 5,
+      "name": "Prince of Peace3853",
+      "nation": "Russia",
+      "team": 0,
+      "color": "rgba(23,84,21,255)",
+      "capital": 155,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 6,
+      "name": "NoodlesLover",
+      "nation": "Sweden",
+      "team": 4,
+      "color": "rgba(120,102,205,255)",
+      "capital": 130,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 7,
+      "name": "Mehmet1208",
+      "nation": "The Ottoman Empire",
+      "team": 0,
+      "color": "rgba(169,130,89,255)",
+      "capital": 33,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 8,
+      "name": "user46999603",
+      "nation": "Austria-Hungary",
+      "team": 0,
+      "color": "rgba(176,176,176,255)",
+      "capital": 17,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 9,
+      "name": "SGYT596",
+      "nation": "Spain",
+      "team": 1,
+      "color": "rgba(11,11,154,255)",
+      "capital": 89,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 10,
+      "name": "user35331880",
+      "nation": "Morocco",
+      "team": 0,
+      "color": "rgba(80,180,80,255)",
+      "capital": 107,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 11,
+      "name": "Ferdinand I",
+      "nation": "Bulgaria",
+      "team": 0,
+      "color": "rgba(235,150,130,255)",
+      "capital": 29,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 12,
+      "name": "Chori2712",
+      "nation": "Greece",
+      "team": 0,
+      "color": "rgba(120,170,224,255)",
+      "capital": 54,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 13,
+      "name": "user41874198",
+      "nation": "Poland",
+      "team": 0,
+      "color": "rgba(190,102,135,255)",
+      "capital": 146,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 14,
+      "name": "Albert I",
+      "nation": "Belgium",
+      "team": 0,
+      "color": "rgba(255,197,187,255)",
+      "capital": -1,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 15,
+      "name": "Christian X",
+      "nation": "Denmark",
+      "team": 0,
+      "color": "rgba(239,190,80,255)",
+      "capital": 24,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 16,
+      "name": "Peter I",
+      "nation": "Serbia",
+      "team": 0,
+      "color": "rgba(95,106,153,255)",
+      "capital": -1,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 17,
+      "name": "user167824705",
+      "nation": "Rumania",
+      "team": 0,
+      "color": "rgba(250,190,130,255)",
+      "capital": 48,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 18,
+      "name": "Manuel de Arriaga",
+      "nation": "Portugal",
+      "team": 0,
+      "color": "rgba(205,60,58,255)",
+      "capital": 101,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 19,
+      "name": "user168309537",
+      "nation": "East Algeria",
+      "team": 0,
+      "color": "rgba(180,150,88,255)",
+      "capital": 359,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 20,
+      "name": "Shah - e - Hossain",
+      "nation": "West Algeria",
+      "team": 0,
+      "color": "rgba(60,240,8,255)",
+      "capital": -1,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 21,
+      "name": "user165525034",
+      "nation": "West Libya",
+      "team": 0,
+      "color": "rgba(237,190,60,255)",
+      "capital": 367,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 22,
+      "name": "user168302457",
+      "nation": "East Libya",
+      "team": 0,
+      "color": "rgba(180,230,245,255)",
+      "capital": 377,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 23,
+      "name": "user168116799",
+      "nation": "Greenland",
+      "team": 0,
+      "color": "rgba(245,245,245,255)",
+      "capital": 334,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 24,
+      "name": "François Clozel",
+      "nation": "French West Africa",
+      "team": 0,
+      "color": "rgba(245,180,210,255)",
+      "capital": 759,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 25,
+      "name": "Kasap68688",
+      "nation": "Egypt",
+      "team": 0,
+      "color": "rgba(195,240,105,255)",
+      "capital": 391,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 26,
+      "name": "Arkadi Schwezow",
+      "nation": "Perm Krai",
+      "team": 0,
+      "color": "rgba(239,190,80,255)",
+      "capital": 505,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 27,
+      "name": "Pjotr Wrangel",
+      "nation": "Livonia",
+      "team": 0,
+      "color": "rgba(110,130,160,255)",
+      "capital": 516,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 28,
+      "name": "Boris Kustodijew",
+      "nation": "Astrakhan",
+      "team": 0,
+      "color": "rgba(60,10,30,255)",
+      "capital": 556,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 29,
+      "name": "Kacper Szczygie",
+      "nation": "Caucasus",
+      "team": 0,
+      "color": "rgba(30,10,60,255)",
+      "capital": 539,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 30,
+      "name": "Фадл",
+      "nation": "Arabia",
+      "team": 0,
+      "color": "rgba(230,200,20,255)",
+      "capital": 407,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 31,
+      "name": "Faisal I.",
+      "nation": "Syria",
+      "team": 0,
+      "color": "rgba(10,210,150,255)",
+      "capital": -1,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 32,
+      "name": "Emperor of Romans",
+      "nation": "North Canada",
+      "team": 0,
+      "color": "rgba(230,190,140,255)",
+      "capital": 430,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 33,
+      "name": "MechHans69",
+      "nation": "South Canada",
+      "team": 0,
+      "color": "rgba(230,110,210,255)",
+      "capital": 420,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 34,
+      "name": "Edward Morris",
+      "nation": "Newfoundland",
+      "team": 0,
+      "color": "rgba(30,220,130,255)",
+      "capital": 437,
+      "ai": true,
+      "defeated": false
+    },
+    {
+      "id": 35,
+      "name": "user164571209",
+      "nation": "Northern USA",
+      "team": 0,
+      "color": "rgba(210,245,20,255)",
+      "capital": 438,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 36,
+      "name": "Benjamin Arkinson",
+      "nation": "Central USA",
+      "team": 0,
+      "color": "rgba(250,180,70,255)",
+      "capital": 457,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 37,
+      "name": "user166997459",
+      "nation": "Southern USA",
+      "team": 0,
+      "color": "rgba(120,170,224,255)",
+      "capital": 463,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 38,
+      "name": "Romain732B",
+      "nation": "Norway",
+      "team": 0,
+      "color": "rgba(45,95,210,255)",
+      "capital": -1,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 39,
+      "name": "Oskar9012672",
+      "nation": "Finland",
+      "team": 4,
+      "color": "rgba(210,45,95,255)",
+      "capital": 143,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 40,
+      "name": "Alexander II.",
+      "nation": "Western Siberia",
+      "team": 0,
+      "color": "rgba(240,180,200,255)",
+      "capital": -1,
+      "ai": true,
+      "defeated": true
+    },
+    {
+      "id": 41,
+      "name": "Arman1108",
+      "nation": "Northern Russia",
+      "team": 5,
+      "color": "rgba(10,220,220,255)",
+      "capital": 509,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 42,
+      "name": "user168273584",
+      "nation": "Lithuania",
+      "team": 0,
+      "color": "rgba(130,220,30,255)",
+      "capital": 153,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": 43,
+      "name": "C. W. Hill",
+      "nation": "Ukraine",
+      "team": 0,
+      "color": "rgba(240,240,200,255)",
+      "capital": 152,
+      "ai": false,
+      "defeated": false
+    },
+    {
+      "id": -1,
+      "name": "player-1",
+      "nation": "",
+      "team": 0,
+      "color": "rgba(192,192,192,255)",
+      "capital": -1,
+      "ai": true,
+      "defeated": false
+    }
+  ],
+  "playerStats": {
+    "1": {
+      "provincesCaptured": 2,
+      "provincesLost": 0,
+      "unit2killed": 0,
+      "unit2lost": 0
+    },
+    "2": {
+      "provincesCaptured": 1,
+      "provincesLost": 3,
+      "unit2killed": 8,
+      "unit2lost": 30
+    },
+    "3": {
+      "provincesCaptured": 2,
+      "provincesLost": 0,
+      "unit2killed": 38,
+      "unit2lost": 7
+    },
+    "4": {
+      "provincesCaptured": 1,
+      "provincesLost": 0,
+      "unit2killed": 17,
+      "unit2lost": 5
+    },
+    "5": {
+      "provincesCaptured": 0,
+      "provincesLost": 1,
+      "unit2killed": 6,
+      "unit2lost": 10
+    },
+    "6": {
+      "provincesCaptured": 8,
+      "provincesLost": 1,
+      "unit2killed": 62,
+      "unit2lost": 14
+    },
+    "7": {
+      "provincesCaptured": 2,
+      "provincesLost": 0,
+      "unit2killed": 20,
+      "unit2lost": 19
+    },
+    "8": {
+      "provincesCaptured": 2,
+      "provincesLost": 1,
+      "unit2killed": 33,
+      "unit2lost": 42
+    },
+    "9": {
+      "provincesCaptured": 0,
+      "provincesLost": 0,
+      "unit2killed": 1,
+      "unit2lost": 2
+    },
+    "13": {
+      "provincesCaptured": 0,
+      "provincesLost": 1,
+      "unit2killed": 8,
+      "unit2lost": 10
+    },
+    "14": {
+      "provincesCaptured": 1,
+      "provincesLost": 1,
+      "unit2killed": 20,
+      "unit2lost": 6
+    },
+    "15": {
+      "provincesCaptured": 0,
+      "provincesLost": 4,
+      "unit2killed": 10,
+      "unit2lost": 48
+    },
+    "16": {
+      "provincesCaptured": 0,
+      "provincesLost": 2,
+      "unit2killed": 25,
+      "unit2lost": 28
+    },
+    "18": {
+      "provincesCaptured": 0,
+      "provincesLost": 0,
+      "unit2killed": 7,
+      "unit2lost": 4
+    },
+    "19": {
+      "provincesCaptured": 2,
+      "provincesLost": 0,
+      "unit2killed": 27,
+      "unit2lost": 6
+    },
+    "20": {
+      "provincesCaptured": 0,
+      "provincesLost": 2,
+      "unit2killed": 6,
+      "unit2lost": 27
+    },
+    "21": {
+      "provincesCaptured": 0,
+      "provincesLost": 0,
+      "unit2killed": 3,
+      "unit2lost": 5
+    },
+    "22": {
+      "provincesCaptured": 1,
+      "provincesLost": 0,
+      "unit2killed": 17,
+      "unit2lost": 10
+    },
+    "23": {
+      "provincesCaptured": 2,
+      "provincesLost": 0,
+      "unit2killed": 20,
+      "unit2lost": 5
+    },
+    "24": {
+      "provincesCaptured": 0,
+      "provincesLost": 1,
+      "unit2killed": 6,
+      "unit2lost": 10
+    },
+    "25": {
+      "provincesCaptured": 1,
+      "provincesLost": 1,
+      "unit2killed": 20,
+      "unit2lost": 23
+    },
+    "31": {
+      "provincesCaptured": 0,
+      "provincesLost": 2,
+      "unit2killed": 19,
+      "unit2lost": 20
+    },
+    "38": {
+      "provincesCaptured": 1,
+      "provincesLost": 9,
+      "unit2killed": 26,
+      "unit2lost": 80
+    },
+    "39": {
+      "provincesCaptured": 1,
+      "provincesLost": 0,
+      "unit2killed": 18,
+      "unit2lost": 12
+    },
+    "40": {
+      "provincesCaptured": 0,
+      "provincesLost": 2,
+      "unit2killed": 3,
+      "unit2lost": 12
+    },
+    "41": {
+      "provincesCaptured": 2,
+      "provincesLost": 0,
+      "unit2killed": 12,
+      "unit2lost": 3
+    },
+    "42": {
+      "provincesCaptured": 1,
+      "provincesLost": 0,
+      "unit2killed": 10,
+      "unit2lost": 8
+    },
+    "43": {
+      "provincesCaptured": 1,
+      "provincesLost": 0,
+      "unit2killed": 10,
+      "unit2lost": 6
+    }
+  },
+  "relations": {
+    "players": 43,
+    "neighborRelations": {
+      "1": {
+        "2": -2,
+        "6": 4
+      },
+      "2": {
+        "1": -2,
+        "3": -2,
+        "14": -2
+      },
+      "3": {
+        "2": -2,
+        "15": -2
+      },
+      "4": {
+        "8": -2
+      },
+      "5": {
+        "43": -2
+      },
+      "6": {
+        "1": 4,
+        "6": 4,
+        "32": 4,
+        "36": 4,
+        "38": -2,
+        "39": 4
+      },
+      "7": {
+        "31": -2
+      },
+      "8": {
+        "4": -2,
+        "16": -2
+      },
+      "9": {
+        "18": -2
+      },
+      "13": {
+        "42": -2
+      },
+      "14": {
+        "2": -2
+      },
+      "15": {
+        "3": -2,
+        "23": -2
+      },
+      "16": {
+        "8": -2
+      },
+      "18": {
+        "9": -2,
+        "21": -2
+      },
+      "19": {
+        "20": -2
+      },
+      "20": {
+        "19": -2
+      },
+      "21": {
+        "18": -2
+      },
+      "22": {
+        "25": -2
+      },
+      "23": {
+        "15": -2
+      },
+      "24": {
+        "25": -2
+      },
+      "25": {
+        "22": -2,
+        "24": -2
+      },
+      "31": {
+        "7": -2
+      },
+      "32": {
+        "6": 4
+      },
+      "36": {
+        "6": 4
+      },
+      "38": {
+        "6": -2,
+        "39": -2
+      },
+      "39": {
+        "6": 4,
+        "38": -2
+      },
+      "40": {
+        "41": -2
+      },
+      "41": {
+        "40": -2
+      },
+      "42": {
+        "13": -2
+      },
+      "43": {
+        "5": -2
+      }
+    },
+    "endOfHonorPeriod": {},
+    "initialized": false
+  },
+  "coalitions": [
+    {
+      "teamID": 1,
+      "name": "The Empire",
+      "score": 120,
+      "memberIDs": [
+        3,
+        9
+      ],
+      "primaryColor": "rgba(120,140,40,255)",
+      "leaderID": 9
+    },
+    {
+      "teamID": 4,
+      "name": "the nordic​",
+      "score": 213,
+      "memberIDs": [
+        1,
+        6,
+        39
+      ],
+      "primaryColor": "rgba(40,140,160,255)",
+      "leaderID": 39
+    },
+    {
+      "teamID": 5,
+      "name": "Russia",
+      "score": 73,
+      "memberIDs": [
+        41
+      ],
+      "primaryColor": "rgba(120,40,40,255)",
+      "leaderID": 41
+    }
+  ],
+  "scores": {
+    "0": 0,
+    "1": 72,
+    "2": 30,
+    "3": 61,
+    "4": 60,
+    "5": 53,
+    "6": 80,
+    "7": 70,
+    "8": 61,
+    "9": 59,
+    "10": 55,
+    "11": 24,
+    "12": 55,
+    "13": 49,
+    "14": 19,
+    "15": 11,
+    "16": 6,
+    "17": 58,
+    "18": 38,
+    "19": 70,
+    "20": 25,
+    "21": 60,
+    "22": 55,
+    "23": 59,
+    "24": 41,
+    "25": 54,
+    "26": 18,
+    "27": 18,
+    "28": 18,
+    "29": 65,
+    "30": 58,
+    "31": 7,
+    "32": 58,
+    "33": 55,
+    "34": 45,
+    "35": 55,
+    "36": 60,
+    "37": 59,
+    "38": 6,
+    "39": 61,
+    "40": 0,
+    "41": 73,
+    "42": 56,
+    "43": 63,
+    "-1": 0
+  },
+  "provinceCounts": {
+    "1": 12,
+    "2": 8,
+    "3": 12,
+    "4": 11,
+    "5": 9,
+    "6": 17,
+    "7": 12,
+    "8": 11,
+    "9": 10,
+    "10": 10,
+    "11": 4,
+    "12": 10,
+    "13": 9,
+    "14": 6,
+    "15": 1,
+    "16": 2,
+    "17": 10,
+    "18": 7,
+    "19": 12,
+    "20": 8,
+    "21": 10,
+    "22": 11,
+    "23": 12,
+    "24": 7,
+    "25": 10,
+    "26": 3,
+    "27": 3,
+    "28": 3,
+    "29": 10,
+    "30": 10,
+    "31": 2,
+    "32": 10,
+    "33": 10,
+    "34": 8,
+    "35": 10,
+    "36": 10,
+    "37": 10,
+    "38": 2,
+    "39": 11,
+    "41": 12,
+    "42": 11,
+    "43": 11
+  },
+  "startInfo": {},
+  "reportedAt": "2026-12-14T21:18:17+08:00",
+  "gameID": "10978513"
+}
