@@ -19,9 +19,9 @@ import time
 import urllib.request
 from datetime import datetime, timezone, timedelta
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-GAMES_DIR = os.path.join(BASE, "games")
-OUT_PY = os.path.join(BASE, "build_dashboard.py")
+from config import ROOT, GAMES_DIR, script
+
+OUT_PY = script("build_dashboard.py")
 
 try:
     import websockets
@@ -397,7 +397,7 @@ async def _run(no_build: bool):
                 # 當日首次報告 → 重建主面板（含該日基準，會出現在趨勢/變化）
                 print("[..] 重建主面板…")
                 try:
-                    subprocess.run([sys.executable, OUT_PY], cwd=BASE, check=True)
+                    subprocess.run([sys.executable, OUT_PY], cwd=ROOT, check=True)
                 except subprocess.CalledProcessError as e:
                     print(f"[WARN] 主面板重建失敗：{e}")
             elif not is_first:
@@ -407,7 +407,7 @@ async def _run(no_build: bool):
                 else:
                     print("[..] 產生額外報告獨立 HTML…")
                     try:
-                        subprocess.run([sys.executable, OUT_PY, "--single", out_path], cwd=BASE, check=True)
+                        subprocess.run([sys.executable, OUT_PY, "--single", out_path], cwd=ROOT, check=True)
                     except subprocess.CalledProcessError as e:
                         print(f"[WARN] 額外報告 HTML 產生失敗：{e}")
             return True

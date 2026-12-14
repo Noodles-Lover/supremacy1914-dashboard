@@ -10,7 +10,7 @@ import sys
 import glob
 import re
 
-from config import load_config
+from config import load_config, ROOT, GAMES_DIR, HTML_PATH
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -18,8 +18,7 @@ try:
 except Exception:
     pass
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-GAMES_DIR = os.path.join(BASE, "games")
+
 _track = load_config().get("trackGameID")
 TRACK_GAME_ID = str(_track) if _track is not None else None  # 面板預設開啟的對局；None = 取 gameID 最大者
 TOP = 15
@@ -252,7 +251,7 @@ def build_all():
     # 預設開啟的對局：config.json 的 trackGameID（存在於資料時），否則交給前端取最大 gameID
     default_game = TRACK_GAME_ID if TRACK_GAME_ID in GAMES else None
 
-    out_path = os.path.join(BASE, "supremacy1914_dashboard.html")
+    out_path = HTML_PATH
     if not GAMES:
         with open(out_path, "w", encoding="utf-8") as f:
             f.write("<!DOCTYPE html><html lang='zh-Hant'><head><meta charset='UTF-8'>"
@@ -620,7 +619,7 @@ table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
 </section>
 
 <section class="zone reveal" style="--i:2" id="sec-power">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_power">戰力排行</h2><span class="meta" id="globalWhen"></span></div>
+  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_power">戰力排行</h2></div>
   <div class="card chart-card" style="margin-bottom:20px;">
     <h3 data-i18n="h3_kda">擊殺 / 陣亡 TOP 10（按擊殺比排序）</h3>
     <div class="chart-wrap tall"><canvas id="chartKDA"></canvas></div>

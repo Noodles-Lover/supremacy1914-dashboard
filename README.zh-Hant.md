@@ -56,8 +56,8 @@ PowerShell（須加呼叫操作符 `&`）：
 ### 生成面板
 
 ```bash
-python extract_day.py      # 擷取目前的遊戲日；當日首次擷取會「自動重建面板」，無須再手動執行下一條
-python build_dashboard.py  # 手動重建面板（例如資料或樣式變更後）；--single <json路徑> 可為單一快照生成獨立頁
+python scripts/extract_day.py      # 擷取目前的遊戲日；當日首次擷取會「自動重建面板」，無須再手動執行下一條
+python scripts/build_dashboard.py  # 手動重建面板（例如資料或樣式變更後）；--single <json路徑> 可為單一快照生成獨立頁
 ```
 
 以瀏覽器開啟生成的 `supremacy1914_dashboard.html` 即可查看；亦可用 `?gameID=<對局編號>` 直達單一對局（此時頁面不顯示對局切換器）。
@@ -67,21 +67,23 @@ python build_dashboard.py  # 手動重建面板（例如資料或樣式變更後
 遊戲進行中時，可讓整個流程每天自動跑（擷取 → 重建面板 → 部署到 GitHub Pages）：
 
 ```bash
-python setup_automation.py   # 一次性：註冊 Windows 工作排程 Supremacy1914Daily
+python scripts/setup_automation.py   # 一次性：註冊 Windows 工作排程 Supremacy1914Daily
 ```
 
-之後每天會於追蹤對局的切日鐘點（meta.json 的 `switchClock`）+ 3 分鐘自動執行並註冊排程（詳見下方「配置設定」）。注意：擷取依賴 CDP 讀取遊戲分頁，排程觸發時 Chrome 與遊戲分頁須保持開啟，窗口內會自動重試。不想用排程時，雙擊 `run_daily.bat` 也可手動跑一次完整流程。
+之後每天會於追蹤對局的切日鐘點（meta.json 的 `switchClock`）+ 3 分鐘自動執行並註冊排程（詳見下方「配置設定」）。注意：擷取依賴 CDP 讀取遊戲分頁，排程觸發時 Chrome 與遊戲分頁須保持開啟，窗口內會自動重試。不想用排程時，雙擊 `scripts/run_daily.bat` 也可手動跑一次完整流程。
 
 ## 腳本說明
 
+所有腳本位於 `scripts/`，並從專案根目錄執行。
+
 | 腳本 | 用途 | 常用指令 |
 |---|---|---|
-| `extract_day.py` | 透過 CDP 從遊戲分頁擷取單日資料，寫入 `games/{gameID}/data/`；當日首次擷取會順便重建面板 | `python extract_day.py`<br>`python extract_day.py --no-build`（只擷取） |
-| `build_dashboard.py` | 讀取所有基準快照，內嵌資料生成單頁 HTML | `python build_dashboard.py`<br>`python build_dashboard.py --single <json路徑>`（單一快照） |
-| `run_daily.py` | 每日編排：確認遊戲日遞增後擷取、重建並部署 | `python run_daily.py` |
-| `run_daily.bat` | Windows 雙擊入口，含執行環境準備 | 雙擊執行 |
-| `deploy_ghpages.py` | 以 git worktree 將面板與資料推送至 `gh-pages` 分支 | `python deploy_ghpages.py`<br>`--no-push`（本機測試）<br>`--force`（重新部署） |
-| `setup_automation.py` | 註冊 Windows 工作排程 `Supremacy1914Daily` | `python setup_automation.py`（一次性） |
+| `scripts/extract_day.py` | 透過 CDP 從遊戲分頁擷取單日資料，寫入 `games/{gameID}/data/`；當日首次擷取會順便重建面板 | `python scripts/extract_day.py`<br>`python scripts/extract_day.py --no-build`（只擷取） |
+| `scripts/build_dashboard.py` | 讀取所有基準快照，內嵌資料生成單頁 HTML | `python scripts/build_dashboard.py`<br>`python scripts/build_dashboard.py --single <json路徑>`（單一快照） |
+| `scripts/run_daily.py` | 每日編排：確認遊戲日遞增後擷取、重建並部署 | `python scripts/run_daily.py` |
+| `scripts/run_daily.bat` | Windows 雙擊入口，含執行環境準備 | 雙擊執行 |
+| `scripts/deploy_ghpages.py` | 以 git worktree 將面板與資料推送至 `gh-pages` 分支 | `python scripts/deploy_ghpages.py`<br>`--no-push`（本機測試）<br>`--force`（重新部署） |
+| `scripts/setup_automation.py` | 註冊 Windows 工作排程 `Supremacy1914Daily` | `python scripts/setup_automation.py`（一次性） |
 
 ## 資料結構
 

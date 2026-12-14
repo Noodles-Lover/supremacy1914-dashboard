@@ -59,8 +59,8 @@ game inside that window on first launch, and the session will persist afterwards
 ### Build the Dashboard
 
 ```bash
-python extract_day.py      # Extract the current game day; the day's FIRST extraction auto-rebuilds the dashboard
-python build_dashboard.py  # Manual rebuild (e.g. after data or style changes); --single <json path> builds a standalone page for one snapshot
+python scripts/extract_day.py      # Extract the current game day; the day's FIRST extraction auto-rebuilds the dashboard
+python scripts/build_dashboard.py  # Manual rebuild (e.g. after data or style changes); --single <json path> builds a standalone page for one snapshot
 ```
 
 Open the generated `supremacy1914_dashboard.html` in a browser. You can also jump straight to one match
@@ -71,24 +71,26 @@ with `?gameID=<gameID>` (the game switcher is hidden in that mode).
 While a match is running, the whole pipeline can run itself every day (extract → rebuild → deploy to GitHub Pages):
 
 ```bash
-python setup_automation.py   # One-time: registers the Windows scheduled task Supremacy1914Daily
+python scripts/setup_automation.py   # One-time: registers the Windows scheduled task Supremacy1914Daily
 ```
 
 From then on the pipeline runs daily at the tracked match's switch clock (`switchClock` in its `meta.json`)
 plus 3 minutes (see [Configuration](#configuration) below). Note: extraction reads the game tab via CDP, so
 Chrome and the game tab must stay open when the schedule fires; the script retries within a configurable
-window. Prefer no scheduler? Double-click `run_daily.bat` for a one-off manual run.
+window. Prefer no scheduler? Double-click `scripts/run_daily.bat` for a one-off manual run.
 
 ## Scripts
 
+All scripts live in `scripts/` and are run from the project root.
+
 | Script | Purpose | Common commands |
 |---|---|---|
-| `extract_day.py` | Extracts one game day from the game tab via CDP into `games/{gameID}/data/`; the day's first extraction also rebuilds the dashboard | `python extract_day.py`<br>`python extract_day.py --no-build` (extract only) |
-| `build_dashboard.py` | Reads all baseline snapshots and generates the single-page HTML with embedded data | `python build_dashboard.py`<br>`python build_dashboard.py --single <json path>` (single snapshot) |
-| `run_daily.py` | Daily orchestrator: extract once the game day has advanced, rebuild, then deploy | `python run_daily.py` |
-| `run_daily.bat` | Double-click entry point for Windows, incl. environment bootstrap | double-click |
-| `deploy_ghpages.py` | Pushes the dashboard and data to the `gh-pages` branch via git worktree | `python deploy_ghpages.py`<br>`--no-push` (local test)<br>`--force` (redeploy) |
-| `setup_automation.py` | Registers the Windows scheduled task `Supremacy1914Daily` | `python setup_automation.py` (one-time) |
+| `scripts/extract_day.py` | Extracts one game day from the game tab via CDP into `games/{gameID}/data/`; the day's first extraction also rebuilds the dashboard | `python scripts/extract_day.py`<br>`python scripts/extract_day.py --no-build` (extract only) |
+| `scripts/build_dashboard.py` | Reads all baseline snapshots and generates the single-page HTML with embedded data | `python scripts/build_dashboard.py`<br>`python scripts/build_dashboard.py --single <json path>` (single snapshot) |
+| `scripts/run_daily.py` | Daily orchestrator: extract once the game day has advanced, rebuild, then deploy | `python scripts/run_daily.py` |
+| `scripts/run_daily.bat` | Double-click entry point for Windows, incl. environment bootstrap | double-click |
+| `scripts/deploy_ghpages.py` | Pushes the dashboard and data to the `gh-pages` branch via git worktree | `python scripts/deploy_ghpages.py`<br>`--no-push` (local test)<br>`--force` (redeploy) |
+| `scripts/setup_automation.py` | Registers the Windows scheduled task `Supremacy1914Daily` | `python scripts/setup_automation.py` (one-time) |
 
 ## Data Layout
 

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""config.json 載入器 — 全專案唯一配置來源。
+"""config.json 載入器 + 全專案路徑真相源。
 
-消費者：run_daily.py / setup_automation.py（重試參數、排程時間）、
-build_dashboard.py（預設對局）。
+消費者：所有 scripts/*.py。
+路徑分兩層：ROOT = 專案根目錄（數據/配置/產出），SCRIPTS = 本檔所在目錄（腳本）。
 排程時間不入配置：一律由追蹤對局 meta.json 的 switchClock + 3 分鐘推得。
 """
 import glob
@@ -10,8 +10,20 @@ import json
 import os
 from datetime import datetime, timedelta
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-CONFIG_PATH = os.path.join(BASE, "config.json")
+SCRIPTS = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(SCRIPTS)
+
+# 根目錄資源
+CONFIG_PATH = os.path.join(ROOT, "config.json")
+GAMES_DIR = os.path.join(ROOT, "games")
+HTML_PATH = os.path.join(ROOT, "supremacy1914_dashboard.html")
+VENV_DIR = os.path.join(ROOT, ".venv")
+VENV_PY = os.path.join(VENV_DIR, "Scripts", "python.exe")
+LOG_PATH = os.path.join(ROOT, "automation.log")
+
+# 腳本路徑
+def script(name):
+    return os.path.join(SCRIPTS, name)
 
 DEFAULTS = {
     "retryMinutes": 10,           # 窗口內重試間隔（分）
@@ -41,7 +53,7 @@ def schedule_time_from_meta():
     無任何 meta.json 時回退 SCHEDULE_FALLBACK（此時先開遊戲擷取一次即可校正）。
     """
     metas = []
-    for mp in glob.glob(os.path.join(BASE, "games", "*", "meta.json")):
+    for mp in glob.glob(os.path.join(GAMES_DIR, "*", "meta.json")):
         try:
             with open(mp, encoding="utf-8") as f:
                 m = json.load(f)

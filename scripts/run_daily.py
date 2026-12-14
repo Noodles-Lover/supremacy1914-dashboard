@@ -31,17 +31,14 @@ import shutil
 import subprocess
 import datetime
 
-from config import load_config, schedule_time_from_meta
-
-BASE = os.path.dirname(os.path.abspath(__file__))
+from config import (load_config, schedule_time_from_meta, ROOT, VENV_DIR,
+                    VENV_PY, LOG_PATH, script)
 
 # venv 建在專案內（.venv），由 ensure_venv() 以實測可用的系統 python 自動建立並安裝 websockets。
 # 排程任務由 setup_automation.py 實測選定的 python 直接啟動本腳本
 # （優先全機標準的 py 啟動器，殘留壞標籤時回退 PATH python），
 # 不再依賴 .bat 包裝（schtasks 啟動 cmd /c .bat 在排程上下文易瞬間 255 失敗）。
-VENV_DIR = os.path.join(BASE, ".venv")
-VENV_PY = os.path.join(VENV_DIR, "Scripts", "python.exe")
-EXTRACT = os.path.join(BASE, "extract_day.py")
+EXTRACT = script("extract_day.py")
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -50,7 +47,6 @@ except Exception:
     pass
 
 # 自體寫入日誌（不依賴外部 .bat 的 >> 重定向），確保排程失敗時仍有跡可查。
-LOG_PATH = os.path.join(BASE, "automation.log")
 try:
     _logf = open(LOG_PATH, "a", encoding="utf-8")
 except Exception:
@@ -61,7 +57,7 @@ def day_map_in_games():
     """回傳 {gameID: 基準檔最大遊戲日}。多對局並存時各局獨立追蹤推進，
     避免某一局的高遊戲日（如舊對局 day 5）擋住另一局的推進判定。"""
     best = {}
-    for fp in glob.glob(os.path.join(BASE, "games", "*", "data", "day_*.json")):
+    for fp in glob.glob(os.path.join(ROOT, "games", "*", "data", "day_*.json")):
         if not re.match(r"day_\d+\.json$", os.path.basename(fp)):
             continue  # 排除同日額外報告（加時間戳）
         try:
@@ -157,7 +153,7 @@ EXTRACT_TIMEOUT = 120
 def run_extract():
     """執行 extract_day.py 擷取一次，設有逾時保護。"""
     try:
-        r = subprocess.run([VENV_PY, EXTRACT], cwd=BASE,
+        r = subprocess.run([VENV_PY, EXTRACT], cwd=ROOT,
                            timeout=EXTRACT_TIMEOUT, start_new_session=True)
         return r.returncode == 0
     except subprocess.TimeoutExpired:
@@ -270,13 +266,13 @@ def main():
 
     # 重建儀表盤已由 extract_day.py（當日首次報告）完成；直接部署到 gh-pages。
     # 不提交 main，因此 main 不會每天多一個 commit。
-    DEPLOY = os.path.join(BASE, "deploy_ghpages.py")
+    DEPLOY = script("deploy_ghpages.py")
     if not os.path.exists(DEPLOY):
         log("[WARN] 找不到 deploy_ghpages.py，跳過自動部署。")
     else:
         log("[..] 部署到 gh-pages…")
         try:
-            r = subprocess.run([VENV_PY, DEPLOY], cwd=BASE)
+            r = subprocess.run([VENV_PY, DEPLOY], cwd=ROOT)
             if r.returncode != 0:
                 log(f"部署失敗（exit {r.returncode}），請檢查 git 憑證/網路。")
                 sys.exit(3)

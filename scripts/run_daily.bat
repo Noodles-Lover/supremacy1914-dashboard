@@ -1,8 +1,9 @@
 @echo off
 chcp 65001 >nul
 setlocal
-set "BASE=%~dp0"
-set "VENV=%BASE%.venv"
+set "SCRIPTS=%~dp0"
+set "ROOT=%SCRIPTS%.."
+set "VENV=%ROOT%\.venv"
 set "VENV_PY=%VENV%\Scripts\python.exe"
 
 REM 若 venv 缺失則先重建（run_daily.py 內部也會再確認一次，雙重保險）。
@@ -26,12 +27,12 @@ if defined REBUILT (
   "%VENV_PY%" -m pip install --quiet websockets --proxy "" >nul 2>&1
 )
 
-cd /d "%BASE%"
+cd /d "%ROOT%"
 echo ============================================================
 echo   Supremacy 1914 每日擷取（雙擊執行）
 echo   請先確認遊戲分頁已開啟並登入；失敗會等待你按 Enter 重試
 echo ============================================================
-"%VENV_PY%" "%BASE%run_daily.py"
+"%VENV_PY%" "%SCRIPTS%run_daily.py"
 echo.
 echo [結束] 按任意鍵關閉視窗…
 :end

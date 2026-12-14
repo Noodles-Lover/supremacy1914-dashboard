@@ -27,10 +27,10 @@ import tempfile
 
 import config
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-VENV_PY = os.path.join(BASE, ".venv", "Scripts", "python.exe")
-EXTRACT = os.path.join(BASE, "extract_day.py")
-DAILY = os.path.join(BASE, "run_daily.py")
+ROOT = config.ROOT
+VENV_PY = config.VENV_PY
+EXTRACT = config.script("extract_day.py")
+DAILY = config.script("run_daily.py")
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -183,7 +183,7 @@ def register_task(schedule_time):
 
 
 def main():
-    games_dir = os.path.join(BASE, "games")
+    games_dir = config.GAMES_DIR
 
     # 0) 讀取自動化設定（重試參數等；使用者可手動編輯 config.json）
     if not os.path.exists(config.CONFIG_PATH):
@@ -202,7 +202,7 @@ def main():
     if not meta:
         log("[..] 嘗試即時擷取以建立 meta.json（含 switchClock）…")
         try:
-            subprocess.run([VENV_PY, EXTRACT, "--no-build"], cwd=BASE)
+            subprocess.run([VENV_PY, EXTRACT, "--no-build"], cwd=ROOT)
             if os.path.isdir(games_dir):
                 for gid in os.listdir(games_dir):
                     mp = os.path.join(games_dir, gid, "meta.json")
@@ -224,7 +224,7 @@ def main():
     #    remote 已是 SSH（git@ / ssh://）即表示用 SSH key 部署，無需任何憑證設定。
     #    僅當 remote 仍是 HTTPS 且提供 GITHUB_PAT 時，才回退嵌入 PAT（舊方案）。
     try:
-        cur = subprocess.run(["git", "remote", "get-url", "origin"], cwd=BASE,
+        cur = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ROOT,
                              capture_output=True, text=True).stdout.strip()
     except Exception:
         cur = ""
@@ -234,7 +234,7 @@ def main():
         pat = os.environ["GITHUB_PAT"]
         try:
             url = f"https://__token__:{pat}@github.com/Noodles-Lover/supremacy1914-dashboard.git"
-            subprocess.run(["git", "remote", "set-url", "origin", url], cwd=BASE, check=True, capture_output=True, text=True)
+            subprocess.run(["git", "remote", "set-url", "origin", url], cwd=ROOT, check=True, capture_output=True, text=True)
             log("[OK] 已將 PAT 嵌入 remote URL（HTTPS 回退方案）。建議改用 SSH 後到 GitHub 撤銷此 PAT。")
         except Exception as e:
             log(f"[WARN] 無法自動設定推送憑證：{e}；請確保 git push origin main 可成功。")

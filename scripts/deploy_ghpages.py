@@ -19,9 +19,10 @@ import subprocess
 import argparse
 import datetime
 
-BASE = os.path.dirname(os.path.abspath(__file__))
-HTML = os.path.join(BASE, "supremacy1914_dashboard.html")
-GAMES = os.path.join(BASE, "games")
+from config import ROOT, HTML_PATH, GAMES_DIR
+
+HTML = HTML_PATH
+GAMES = GAMES_DIR
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -34,7 +35,7 @@ def _git_can_auth(git_exe):
     """該 git 是否能在（極短時間內）完成遠端認證；用於挑選可用的 git。"""
     try:
         r = subprocess.run([git_exe, "ls-remote", "--heads", "origin"],
-                           cwd=BASE, capture_output=True, text=True, timeout=20)
+                           cwd=ROOT, capture_output=True, text=True, timeout=20)
         return r.returncode == 0
     except Exception:
         return False
@@ -61,7 +62,7 @@ def find_git():
 GIT = find_git()
 
 
-def run_git(*args, check=True, cwd=BASE):
+def run_git(*args, check=True, cwd=ROOT):
     r = subprocess.run([GIT, *args], cwd=cwd, capture_output=True, text=True)
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} 失敗：{r.stderr.strip()}")
