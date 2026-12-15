@@ -18,6 +18,7 @@ switchers. The dashboard is deployed to GitHub Pages, with daily automation scri
 - **Daily automation**: Windows Task Scheduler-driven extract, rebuild and deploy
 - **Bilingual UI**: 繁體中文 / English
 - **Name display order**: nation-first or player-first, applied across the whole page, persisted in your browser
+- **Search & jump**: search the player list / trend picker; click a highlighted name to jump to its row in the table
 
 ## Getting Started
 

@@ -188,8 +188,8 @@ def build_payload(day_data, prev_provinces=None, prev_relations=None):
         },
         # 全員名冊（含 AI / 已亡國）：前端格式化聯盟成員等任意 id 的名稱
         "roster": {str(p["id"]): {"name": p["name"], "nation": p["nation"]} for p in players},
-        "top5Kills": [{"name": r["name"], "nation": r["nation"], "val": r["kills"]} for r in top5_kills],
-        "top5Losses": [{"name": r["name"], "nation": r["nation"], "val": r["losses"]} for r in top5_losses],
+        "top5Kills": [{"id": r["id"], "name": r["name"], "nation": r["nation"], "val": r["kills"]} for r in top5_kills],
+        "top5Losses": [{"id": r["id"], "name": r["name"], "nation": r["nation"], "val": r["losses"]} for r in top5_losses],
         "coalitions": coal_detail,
         "tableRows": table_rows,
         "defeated": defeated,

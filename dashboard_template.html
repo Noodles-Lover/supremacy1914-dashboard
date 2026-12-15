@@ -114,6 +114,9 @@ header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-
 .trend-player{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;}
 .trend-player label{font-size:0.8rem;color:var(--dim);font-weight:600;letter-spacing:0.3px;}
 .trend-player select{background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 13px;font-family:"Sora";font-size:0.84rem;cursor:pointer;max-width:280px;}
+.search-input{background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 13px;font-family:"Sora";font-size:0.84rem;min-width:220px;max-width:340px;outline:none;}
+.search-input:focus{border-color:var(--accent);}
+.search-input::placeholder{color:var(--dim);}
 .trend-player select option{background:#0c0f16;color:var(--text);}
 .trend-player select:focus{outline:none;border-color:var(--accent);}
 
@@ -198,6 +201,13 @@ table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
 .rank.r3{background:rgba(205,127,50,0.2);color:#cd7f32;}
 .rank.r4,.rank.r5{background:rgba(255,255,255,0.06);color:var(--dim);}
 .top5 .info{flex:1;} .top5 .info .n{display:block;color:var(--dim);font-size:0.76rem;}
+/* 名稱點擊跳轉至全部玩家表 */
+[data-jump-pid]{cursor:pointer;}
+[data-jump-pid]:hover{color:var(--accent)!important;}
+tr[data-jump-pid]:hover{background:rgba(255,255,255,0.06)!important;}
+.jump-flash{animation:jumpFlash 1.8s ease-out;}
+@keyframes jumpFlash{0%,40%{background:rgba(224,168,90,0.42)!important;}100%{background:transparent!important;}}
+.empty-search{text-align:center;color:var(--dim);padding:26px;}
 .top5 .val{font-family:"Sora";font-weight:800;font-size:1.1rem;font-variant-numeric:tabular-nums;}
 
 /* coalition chart + detail */
@@ -277,6 +287,7 @@ table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
     <div class="trend-player">
       <label for="trendPlayer" data-i18n="trend_player_label">玩家</label>
       <select id="trendPlayer"></select>
+      <input id="trendSearch" class="search-input" type="search" autocomplete="off" data-i18n-ph="search_trend" placeholder="搜尋玩家…">
     </div>
     <div class="trend-pills" id="trendPills"></div>
     <div class="chart-wrap trend"><canvas id="chartTrend"></canvas></div>
@@ -318,7 +329,9 @@ table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
 </section>
 
 <section class="zone reveal" style="--i:6" id="sec-all">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_all">全部玩家</h2></div>
+  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_all">全部玩家</h2>
+    <input id="tableSearch" class="search-input" type="search" autocomplete="off" data-i18n-ph="search_players" placeholder="搜尋玩家 / 國家 / ID…" style="margin-left:auto;">
+  </div>
   <div id="fullTable"></div>
 </section>
 
@@ -365,7 +378,7 @@ const I18N = {
     sec_me:'我的視角', sec_power:'戰力排行', sec_prov:'領土控制', sec_coal:'聯盟動態', sec_score:'分數排行', sec_all:'全部玩家', sec_trend:'趨勢與變化',
     h3_kda:'擊殺 / 陣亡 TOP 10（按擊殺比排序）',
     h3_prov:'領地數量 TOP 15', h3_coal:'聯盟分數排行', h3_score:'分數排行 TOP 15', h3_trend:'指標隨遊戲日變化',
-    trend_player_label:'玩家',
+    trend_player_label:'玩家', search_players:'搜尋玩家 / 國家 / ID…', search_trend:'搜尋玩家…', jump_hint:'編輯',
     dip_title:'敵對關係', dip_enemy:'敵對', dip_newenemy:'紅框為本日新敵對',
     enemy_title:'敵對國情報',
     col_id:'ID', col_player:'玩家', col_nation:'國家', col_coal:'聯盟', col_score:'分數', col_kills:'擊殺', col_losses:'陣亡',
@@ -391,7 +404,7 @@ const I18N = {
     sec_me:'My View', sec_power:'Power Ranking', sec_prov:'Territory Control', sec_coal:'Coalition Activity', sec_score:'Score Ranking', sec_all:'All Players', sec_trend:'Trends & Changes',
     h3_kda:'Top 10 Kills / Losses (by K/D)',
     h3_prov:'Top 15 Provinces', h3_coal:'Coalition Score Ranking', h3_score:'Top 15 Score', h3_trend:'Metrics over Game Days',
-    trend_player_label:'Player',
+    trend_player_label:'Player', search_players:'Search player / nation / ID…', search_trend:'Search player…', jump_hint:'edit',
     dip_title:'Hostile Relations', dip_enemy:'Hostile', dip_newenemy:'red border = newly hostile today',
     enemy_title:'Enemy Intel',
     col_id:'ID', col_player:'Player', col_nation:'Nation', col_coal:'Coalition', col_score:'Score', col_kills:'Kills', col_losses:'Losses',
@@ -421,10 +434,31 @@ function applyStaticText(){
     const v=(I18N[lang] && I18N[lang][k]!=null) ? I18N[lang][k] : I18N.zh[k];
     if(v!=null) el.textContent=v;
   });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el=>{
+    const k=el.getAttribute('data-i18n-ph');
+    const v=(I18N[lang] && I18N[lang][k]!=null) ? I18N[lang][k] : I18N.zh[k];
+    if(v!=null) el.placeholder=v;
+  });
   document.documentElement.lang = (lang==='en') ? 'en' : 'zh-Hant';
 }
 
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+// 名稱點擊 → 跳至「全部玩家」表對應列：清空搜尋以確保目標可見，捲動並短暫高亮
+function jumpToPlayer(pid){
+  pid = +pid;
+  const ts=document.getElementById('tableSearch');
+  if(ts && ts.value){ ts.value=''; tableQuery=''; buildTable(); }
+  const row=document.querySelector(`#fullTable tr[data-pid="${pid}"]`);
+  if(!row) return;
+  // 直接捲到「該列」而非整個區塊頂端；保留平滑捲動，block:'center' 讓目標列落在視口中央、避開 sticky 導覽列遮擋
+  row.scrollIntoView({behavior:'smooth',block:'center'});
+  row.classList.remove('jump-flash'); void row.offsetWidth; row.classList.add('jump-flash');
+}
+document.addEventListener('click', e=>{
+  const el=e.target.closest('[data-jump-pid]');
+  if(el) jumpToPlayer(el.dataset.jumpPid);
+});
 function fmtTime(iso){
   if(!iso) return t('time_unrecorded');
   const d=new Date(iso);
@@ -471,7 +505,7 @@ function heroHtml(m, prevMe){
   return `<div class="card hero">
     <div class="hero-avatar">${m.id}</div>
     <div>
-      <div class="hero-name">${nameLine}</div>
+      <div class="hero-name" data-jump-pid="${m.id}">${nameLine}</div>
       <div class="hero-nation">${t('hero_coal')}${m.teamLabel ? esc(m.teamLabel) : t('no_coalition')}</div>
       <div class="hero-stats">
         ${stat(m.score,t('hero_score'),'p',dl('score',true))}${stat(m.kills,t('hero_kills'),'g',dl('kills',true))}${stat(m.losses,t('hero_losses'),'r',dl('losses',false))}
@@ -481,7 +515,7 @@ function heroHtml(m, prevMe){
 }
 // 敵對關係公開可見（宣戰為公開資訊）；盟友關係為私密情報，不顯示
 function dipHtml(m){
-  const enemy = m.enemies.map(e=>`<span class="tag tag-war${e.isNew?' war-new':''}">${fmtPair(e.name, e.nation)}</span>`).join('');
+  const enemy = m.enemies.map(e=>`<span class="tag tag-war${e.isNew?' war-new':''}" data-jump-pid="${e.id}">${fmtPair(e.name, e.nation)}</span>`).join('');
   const newCount = m.enemies.filter(e=>e.isNew).length;
   return `<div class="card dip"><h3>${t('dip_title')}</h3>
     <div class="dip-block"><div class="dip-label war">${t('dip_enemy')} (${m.enemies.length}${t('unit_ppl')}${newCount?' · '+t('dip_newenemy'):''})</div><div class="tag-row">${enemy||'—'}</div></div>
@@ -496,7 +530,7 @@ function enemyHtml(d, m){
   const rows = m.enemies.map(e=>{
     const r = d.tableRows.find(x=>x.id===e.id);
     if(!r) return '';
-    return `<tr><td class="strong">${esc(r[k1])}</td><td class="dim">${esc(r[k2])}</td>
+    return `<tr data-jump-pid="${r.id}"><td class="strong">${esc(r[k1])}</td><td class="dim">${esc(r[k2])}</td>
     <td class="accent">${r.score}</td><td class="green">${r.kills}</td><td class="red">${r.losses}</td>
     <td class="${r.kdaCls}">${r.kda}</td><td class="gold">${r.captured}</td><td class="dim">${r.lost}</td>
     <td>${r.provinces}</td></tr>`;
@@ -510,10 +544,10 @@ function top5Html(d){
   const info = r => (NAME_ORDER==='nation'
     ? `${esc(r.nation)}<span class="n">${esc(r.name)}</span>`
     : `${esc(r.name)}<span class="n">${esc(r.nation)}</span>`);
-  const k = d.top5Kills.map((r,i)=>`<li><span class="rank r${i+1}">${i+1}</span>
+  const k = d.top5Kills.map((r,i)=>`<li data-jump-pid="${r.id}"><span class="rank r${i+1}">${i+1}</span>
     <span class="info">${info(r)}</span>
     <span class="val green">${r.val}</span></li>`).join('');
-  const l = d.top5Losses.map((r,i)=>`<li><span class="rank r${i+1}">${i+1}</span>
+  const l = d.top5Losses.map((r,i)=>`<li data-jump-pid="${r.id}"><span class="rank r${i+1}">${i+1}</span>
     <span class="info">${info(r)}</span>
     <span class="val red">${r.val}</span></li>`).join('');
   return `<div class="card stats"><h3>${t('top5_kills')}</h3><ul class="top5">${k}</ul></div>
@@ -531,21 +565,28 @@ function coalHtml(d, m){
 }
 function enemyTags(arr){
   if(!arr || !arr.length) return '—';
-  return arr.map(e=>`<span class="enemy${e.isNew?' war-new':''}">${fmtPair(e.name, e.nation)}</span>`).join(sep());
+  return arr.map(e=>`<span class="enemy${e.isNew?' war-new':''}" data-jump-pid="${e.id}">${fmtPair(e.name, e.nation)}</span>`).join(sep());
 }
-function buildTable(rows){
+let tableQuery = '';
+function buildTable(){
+  const q=tableQuery.trim().toLowerCase();
+  const rows = q ? currentRows.filter(r =>
+      String(r.id).includes(q) || (r.name||'').toLowerCase().includes(q)
+      || (r.nation||'').toLowerCase().includes(q) || (r.teamLabel||'').toLowerCase().includes(q)
+      || (r.enemies||[]).some(e=>(e.name||'').toLowerCase().includes(q)||(e.nation||'').toLowerCase().includes(q)))
+    : currentRows;
   const head = HEADERS().map((h,i)=>`<th onclick="sortTable(${i})">${h}${i===sortCol?' '+(sortAsc?'▲':'▼'):''}</th>`).join('');
   const body = rows.map(r=>{
     const prim = NAME_ORDER==='nation' ? r.nation : r.name;
     const sec  = NAME_ORDER==='nation' ? r.name : r.nation;
-    return `<tr class="${r.id===MY_ID?'me':''}"><td>${r.id}</td><td>${esc(prim)}<br><span class="dim">${esc(sec)}</span></td>
+    return `<tr data-pid="${r.id}" class="${r.id===MY_ID?'me':''}"><td>${r.id}</td><td>${esc(prim)}<br><span class="dim">${esc(sec)}</span></td>
     <td>${r.teamLabel ? esc(r.teamLabel) : t('no_coalition')}</td><td class="accent">${r.score}</td>
     <td class="green">${r.kills}</td><td class="red">${r.losses}</td><td class="${r.kdaCls}">${r.kda}</td>
     <td>${r.captured}</td><td class="dim">${r.lost}</td><td>${r.provinces}</td>
     <td class="enemy">${enemyTags(r.enemies)}</td></tr>`;}).join('');
   document.getElementById('fullTable').innerHTML =
     `<div class="card"><h3>${t('table_title').replace('{n}', rows.length)}</h3>
-     <div class="table-wrap"><table class="dt"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div></div>`;
+     <div class="table-wrap"><table class="dt"><thead><tr>${head}</tr></thead><tbody>${body || `<tr><td colspan="${COLS.length}" class="empty-search">${t('lb_nochange')}</td></tr>`}</tbody></table></div></div>`;
 }
 function sortTable(col){
   sortCol=col; sortAsc=!sortAsc;
@@ -553,7 +594,7 @@ function sortTable(col){
   currentRows.sort((a,b)=>{ let va=a[f],vb=b[f];
     if(typeof va==='number') return sortAsc? va-vb : vb-va;
     return sortAsc? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va)); });
-  buildTable(currentRows);
+  buildTable();
 }
 function buildCharts(d){
   Object.values(charts).forEach(c=>c.destroy());
@@ -586,7 +627,6 @@ function render(day){
   const prevMe = pDay!==null ? meView(DAYS[pDay]) : null;
   const gid = GAMES[currentGame].gameID;
   document.getElementById('subHeader').textContent=`${t('sub_game')}${gid} · ${t('sub_map')} · ${d.meta.playerCount}${t('sub_players')} · ${t('sub_goal')} ${d.meta.vp} ${t('sub_vp')} · ${t('sub_reported')} ${fmtTime(d.meta.reportedAt)}`;
-  document.getElementById('globalWhen').textContent=`${t('sub_game')}${gid} · ${t('lbl_day')} ${d.meta.day} · ${t('sub_reported')} ${fmtTime(d.meta.reportedAt)}`;
   document.getElementById('heroCard').innerHTML = me ? heroHtml(me, prevMe) : mePlaceholder();
   document.getElementById('dipCard').innerHTML = me ? dipHtml(me) : mePlaceholder();
   document.getElementById('enemyIntel').innerHTML = me ? enemyHtml(d, me) : mePlaceholder();
@@ -594,7 +634,7 @@ function render(day){
   document.getElementById('coalDetail').innerHTML=coalHtml(d, me);
   buildLeaderboard(d, pDay);
   currentRows=d.tableRows.slice();
-  buildTable(currentRows);
+  buildTable();
   buildCharts(d);
   document.querySelectorAll('.day-pill').forEach(b=>b.classList.toggle('active',+b.textContent===day));
   const ap=[...document.querySelectorAll('#dayPills .day-pill')].find(b=>+b.textContent===day);
@@ -621,9 +661,9 @@ function buildLeaderboard(d, pDay){
   }
   const prevRows={}; DAYS[pDay].tableRows.forEach(r=>prevRows[r.id]=r);
   const cur=d.tableRows;
-  const scoreMoves=cur.map(r=>{ const p=prevRows[r.id]; return {name:r.name,nation:r.nation,dv:p?r.score-p.score:0}; })
+  const scoreMoves=cur.map(r=>{ const p=prevRows[r.id]; return {id:r.id,name:r.name,nation:r.nation,dv:p?r.score-p.score:0}; })
     .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv).slice(0,8);
-  const provMoves=cur.map(r=>{ const p=prevRows[r.id]; return {name:r.name,nation:r.nation,dv:p?r.provinces-p.provinces:0}; })
+  const provMoves=cur.map(r=>{ const p=prevRows[r.id]; return {id:r.id,name:r.name,nation:r.nation,dv:p?r.provinces-p.provinces:0}; })
     .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv).slice(0,8);
   const prevCoal={}; DAYS[pDay].coalitions.forEach(c=>prevCoal[c.name]=c.score);
   const coalMoves=d.coalitions.map(c=>({name:c.name,dv:c.score-(prevCoal[c.name]!=null?prevCoal[c.name]:0)}))
@@ -631,7 +671,7 @@ function buildLeaderboard(d, pDay){
   const card=(title,list)=>`<div class="lb-card"><h4>${title}</h4>${list}</div>`;
   const listHtml=(moves)=>{
     if(!moves.length) return `<div class="lb-empty">${t('lb_nochange')}</div>`;
-    return `<ul class="lb-list">`+moves.map((m,i)=>`<li>
+    return `<ul class="lb-list">`+moves.map((m,i)=>`<li${m.id!=null?` data-jump-pid="${m.id}"`:''}>
       <span class="lb-rank ${i<3?'r'+(i+1):''}">${i+1}</span>
       <span class="lb-name">${m.nation!=null ? lbPair(m.name, m.nation) : `<span class="nm">${esc(m.name)}</span>`}</span>
       <span class="lb-delta up">▲${m.dv}</span></li>`).join('')+`</ul>`;
@@ -701,12 +741,17 @@ function rebuildDayPills(){
     pills.appendChild(b);
   });
 }
+let trendQuery = '';
 function rebuildTrendPlayer(){
   const sel=document.getElementById('trendPlayer');
+  const prev=sel.value;
   sel.innerHTML='';
-  const latestRows=DAYS[DAY_ORDER[DAY_ORDER.length-1]].tableRows.slice().sort((a,b)=>b.score-a.score);
+  const q=trendQuery.trim().toLowerCase();
+  const latestRows=DAYS[DAY_ORDER[DAY_ORDER.length-1]].tableRows.slice().sort((a,b)=>b.score-a.score)
+    .filter(r=>!q || String(r.id).includes(q) || (r.name||'').toLowerCase().includes(q) || (r.nation||'').toLowerCase().includes(q));
   latestRows.forEach(r=>{ const o=document.createElement('option'); o.value=r.id; o.textContent=fmtPair(r.name, r.nation); sel.appendChild(o); });
-  if(MY_ID!=null && latestRows.some(r=>r.id===MY_ID)) sel.value=String(MY_ID);
+  if([...sel.options].some(o=>o.value===prev)) sel.value=prev;
+  else if(MY_ID!=null && latestRows.some(r=>r.id===MY_ID)) sel.value=String(MY_ID);
 }
 // 「我的ID」下拉：選擇即時刷新我的視角，並按 gameID 存於 localStorage
 function rebuildMeSelect(){
@@ -753,6 +798,12 @@ rebuildDayPills();
 const sel=document.getElementById('trendPlayer');
 rebuildTrendPlayer();
 sel.onchange=()=>{ buildTrendChart(); };
+document.getElementById('trendSearch').oninput = e=>{
+  trendQuery=e.target.value;
+  rebuildTrendPlayer();
+  buildTrendChart();
+};
+document.getElementById('tableSearch').oninput = e=>{ tableQuery=e.target.value; buildTable(); };
 const meSel=document.getElementById('meSelect');
 rebuildMeSelect();
 meSel.onchange=()=>{
