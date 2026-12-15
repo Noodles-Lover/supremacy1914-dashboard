@@ -460,9 +460,10 @@ document.addEventListener('click', e=>{
   if(el) jumpToPlayer(el.dataset.jumpPid);
 });
 function timeZoneLabel(d){
-  // 瀏覽器時區：IANA 名稱（如 Asia/Taipei）+ GMT 偏移（如 GMT+8），小時為主、必要時補分鐘
+  // 只取 IANA 名稱末段（如 Asia/Hong_Kong → Hong Kong），去掉前面的洲/地區前綴；後綴 GMT 偏移
   let name='';
   try{ name=Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){}
+  name = name.split('/').pop().replace(/_/g,' ');
   const mins=-d.getTimezoneOffset();
   const sign=mins>=0?'+':'-';
   const h=Math.floor(Math.abs(mins)/60), m=Math.abs(mins)%60;
@@ -636,7 +637,7 @@ function render(day){
   const me=meView(d);
   const prevMe = pDay!==null ? meView(DAYS[pDay]) : null;
   const gid = GAMES[currentGame].gameID;
-  document.getElementById('subHeader').textContent=`${t('sub_game')}${gid} · ${t('sub_map')} · ${d.meta.playerCount}${t('sub_players')} · ${t('sub_goal')} ${d.meta.vp} ${t('sub_vp')} · ${t('sub_reported')} ${fmtTime(d.meta.reportedAt)}`;
+  document.getElementById('subHeader').innerHTML=`${t('sub_game')}${gid} · ${t('sub_map')} · ${d.meta.playerCount}${t('sub_players')} · ${t('sub_goal')} ${d.meta.vp} ${t('sub_vp')}<br>${t('sub_reported')} ${fmtTime(d.meta.reportedAt)}`;
   document.getElementById('heroCard').innerHTML = me ? heroHtml(me, prevMe) : mePlaceholder();
   document.getElementById('dipCard').innerHTML = me ? dipHtml(me) : mePlaceholder();
   document.getElementById('enemyIntel').innerHTML = me ? enemyHtml(d, me) : mePlaceholder();
@@ -863,6 +864,16 @@ applyStaticText();
 renderExtraBanner();
 render(currentDay);
 buildTrendChart();
+</script>
+<!-- 百度統計：僅記錄頁面訪問，不接觸遊戲資料；ID 見 scripts/dashboard_template.html -->
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?8eb5cec1ac8841813036900ec886fbba";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+})();
 </script>
 </body>
 </html>

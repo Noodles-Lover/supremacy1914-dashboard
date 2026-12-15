@@ -865,5 +865,15 @@ renderExtraBanner();
 render(currentDay);
 buildTrendChart();
 </script>
+<!-- 百度統計：僅記錄頁面訪問，不接觸遊戲資料；ID 見 scripts/dashboard_template.html -->
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?8eb5cec1ac8841813036900ec886fbba";
+  var s = document.getElementsByTagName("script")[0];
+  s.parentNode.insertBefore(hm, s);
+})();
+</script>
 </body>
 </html>
