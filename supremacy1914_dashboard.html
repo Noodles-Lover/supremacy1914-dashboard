@@ -208,6 +208,7 @@ tr[data-jump-pid]:hover{background:rgba(255,255,255,0.06)!important;}
 .jump-flash{animation:jumpFlash 1.8s ease-out;}
 @keyframes jumpFlash{0%,40%{background:rgba(224,168,90,0.42)!important;}100%{background:transparent!important;}}
 .empty-search{text-align:center;color:var(--dim);padding:26px;}
+.empty-card{text-align:center;color:var(--dim);padding:34px;}
 .top5 .val{font-family:"Sora";font-weight:800;font-size:1.1rem;font-variant-numeric:tabular-nums;}
 
 /* coalition chart + detail */
@@ -225,8 +226,90 @@ tr[data-jump-pid]:hover{background:rgba(255,255,255,0.06)!important;}
 .coal-mine{background:rgba(224,168,90,0.08);border-radius:11px;padding-left:12px;padding-right:12px;}
 
 @media(max-width:900px){.hero-row{grid-template-columns:1fr;}.grid-2{grid-template-columns:1fr;}}
+
+/* ── 手機適配（≤640px）：整體收斂尺寸與間距，避免「縮小版桌面」── */
+@media(max-width:640px){
+  .container{padding:14px 12px 36px;}
+  /* 頁頭：品牌全寬置頂，控件橫向捲動；標題/副標收斂避免頭重腳輕 */
+  header{gap:8px;}
+  .brand{flex:1 1 100%;}
+  .brand h1{font-size:1.15rem;letter-spacing:-0.5px;}
+  .brand .sub{font-size:0.76rem;line-height:1.4;}
+  .controls{flex:1 1 100%;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:10px;
+    overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;}
+  /* 隱藏橫滑條的視覺噪音，滑動能力保留 */
+  .controls{scrollbar-width:none;}
+  .controls::-webkit-scrollbar{display:none;}
+  .day-control{flex:0 0 auto;gap:8px;}
+  .day-label{font-size:0.7rem;letter-spacing:1px;}
+  .day-pills{max-width:none;}
+  .day-pill{padding:6px 12px;font-size:0.84rem;}
+  .trend-player select{max-width:150px;}
+  /* 目錄：單行橫滑 + 不常駐（sticky 在手機會遮住圖表/榜單）；錨點補償同步縮小 */
+  .toc{position:static;flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:6px 8px;margin-bottom:12px;
+    scrollbar-width:thin;scrollbar-color:var(--border-strong) transparent;}
+  .toc{scrollbar-width:none;}
+  .toc::-webkit-scrollbar{display:none;}
+  .toc a{flex:0 0 auto;font-size:0.7rem;padding:5px 8px;}
+  section[id],div[id].section{scroll-margin-top:14px;}
+  /* 區塊標題與留白：間距收緊 */
+  .zone{margin-top:20px;}
+  .zone-head{flex-wrap:wrap;gap:7px 10px;margin-bottom:12px;padding-bottom:10px;}
+  .zone-head h2{font-size:0.95rem;}
+  .zone-head>span:last-child{flex:1 1 100%;width:100%;}
+  .zone-head>span:last-child select,
+  .zone-head>span:last-child input{width:100%;max-width:none;}
+  /* 卡片：內邊距與圓角收斂；空狀態不再由內聯 34px 撐高 */
+  .card{padding:14px;border-radius:13px;}
+  .lb-card{padding:12px;}
+  .empty-card,.empty-search{padding:16px;font-size:0.82rem;line-height:1.5;}
+  .hero{gap:14px;}
+  .hero-avatar{width:52px;height:52px;font-size:1.2rem;border-radius:13px;}
+  .hero-name{font-size:1.1rem;}
+  .hero-nation{font-size:0.82rem;}
+  .hero-stats{gap:10px 15px;}
+  .stat .v{font-size:1.2rem;}
+  .stat .l{font-size:0.65rem;}
+  /* 圖表：高度再降，單屏可見更多內容 */
+  .chart-wrap.tall{height:240px;}
+  .chart-wrap.med{height:180px;}
+  .chart-wrap.trend{height:200px;}
+  /* 搜尋框 / 篩選 pill：尺寸收斂 */
+  .trend-player{gap:8px;margin-bottom:10px;}
+  .trend-player select,.search-input{flex:1 1 100%;width:100%;min-width:0;max-width:none;}
+  .search-input{padding:7px 10px;font-size:0.82rem;}
+  .trend-pills{gap:6px;margin-bottom:10px;}
+  .trend-pill{padding:7px 12px;font-size:0.76rem;min-height:34px;}
+  /* 榜單：行距與字號收斂 */
+  .lb-list li{padding:6px 4px;}
+  .lb-name .nm{font-size:0.8rem;}
+  .lb-name .nt{font-size:0.66rem;}
+  .lb-delta{font-size:0.85rem;}
+  /* 表格：更緊湊 + 右側渐隐提示可橫滑 */
+  .dt th,.dt td{padding:7px 8px;font-size:0.76rem;}
+  .table-wrap{-webkit-mask-image:linear-gradient(to right,#000 92%,transparent 100%);mask-image:linear-gradient(to right,#000 92%,transparent 100%);}
+  /* 聯盟明細 */
+  .coal-row{flex-wrap:wrap;gap:5px 10px;padding:8px 4px;}
+  .coal-name{font-size:0.88rem;}
+  .coal-meta{flex:1 1 100%;min-width:0;line-height:1.5;overflow-wrap:anywhere;}
+  .coal-score{margin-left:auto;font-size:0.98rem;}
+  /* TOP5 / 標籤 */
+  .top5 li{padding:7px 10px;margin-bottom:4px;gap:9px;}
+  .top5 .val{font-size:0.98rem;}
+  .rank{width:22px;height:22px;}
+  .tag{font-size:0.72rem;}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
 </style>
+<!-- 百度統計：僅記錄頁面訪問，不接觸遊戲資料；ID 見 scripts/dashboard_template.html -->
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?e380de9a81878e9d05ff494edceb729f";
+  document.head.appendChild(hm);
+})();
+</script>
 </head>
 <body>
 <div class="container">
@@ -506,7 +589,7 @@ function meView(d){
   return d.tableRows.find(r=>r.id===MY_ID) || null;
 }
 function mePlaceholder(){
-  return `<div class="card" style="text-align:center;color:var(--dim);padding:34px;">${t('me_pick')}</div>`;
+  return `<div class="card empty-card">${t('me_pick')}</div>`;
 }
 function heroHtml(m, prevMe){
   const dl = (k,g)=> deltaChip(m[k], prevMe?prevMe[k]:null, g);
@@ -639,8 +722,8 @@ function render(day){
   const gid = GAMES[currentGame].gameID;
   document.getElementById('subHeader').innerHTML=`${t('sub_game')}${gid} · ${t('sub_map')} · ${d.meta.playerCount}${t('sub_players')} · ${t('sub_goal')} ${d.meta.vp} ${t('sub_vp')}<br>${t('sub_reported')} ${fmtTime(d.meta.reportedAt)}`;
   document.getElementById('heroCard').innerHTML = me ? heroHtml(me, prevMe) : mePlaceholder();
-  document.getElementById('dipCard').innerHTML = me ? dipHtml(me) : mePlaceholder();
-  document.getElementById('enemyIntel').innerHTML = me ? enemyHtml(d, me) : mePlaceholder();
+  document.getElementById('dipCard').innerHTML = me ? dipHtml(me) : '';
+  document.getElementById('enemyIntel').innerHTML = me ? enemyHtml(d, me) : '';
   document.getElementById('top5Grid').innerHTML=top5Html(d);
   document.getElementById('coalDetail').innerHTML=coalHtml(d, me);
   buildLeaderboard(d, pDay);
@@ -667,7 +750,7 @@ function buildLeaderboard(d, pDay){
     ? `<span class="nm">${esc(nation)}</span><span class="nt">${esc(name)}</span>`
     : `<span class="nm">${esc(name)}</span><span class="nt">${esc(nation)}</span>`);
   if(pDay===null){
-    lb.innerHTML=`<div class="card" style="grid-column:1/-1;text-align:center;color:var(--dim);padding:34px;">${t('lb_needtwo')}</div>`;
+    lb.innerHTML=`<div class="card empty-card" style="grid-column:1/-1;">${t('lb_needtwo')}</div>`;
     return;
   }
   const prevRows={}; DAYS[pDay].tableRows.forEach(r=>prevRows[r.id]=r);
@@ -864,16 +947,6 @@ applyStaticText();
 renderExtraBanner();
 render(currentDay);
 buildTrendChart();
-</script>
-<!-- 百度統計：僅記錄頁面訪問，不接觸遊戲資料；ID 見 scripts/dashboard_template.html -->
-<script>
-var _hmt = _hmt || [];
-(function() {
-  var hm = document.createElement("script");
-  hm.src = "https://hm.baidu.com/hm.js?8eb5cec1ac8841813036900ec886fbba";
-  var s = document.getElementsByTagName("script")[0];
-  s.parentNode.insertBefore(hm, s);
-})();
 </script>
 </body>
 </html>
