@@ -451,19 +451,30 @@ function jumpToPlayer(pid){
   if(ts && ts.value){ ts.value=''; tableQuery=''; buildTable(); }
   const row=document.querySelector(`#fullTable tr[data-pid="${pid}"]`);
   if(!row) return;
-  document.getElementById('sec-all').scrollIntoView({behavior:'smooth',block:'start'});
+  // 直接捲到「該列」而非整個區塊頂端；保留平滑捲動，block:'center' 讓目標列落在視口中央、避開 sticky 導覽列遮擋
+  row.scrollIntoView({behavior:'smooth',block:'center'});
   row.classList.remove('jump-flash'); void row.offsetWidth; row.classList.add('jump-flash');
 }
 document.addEventListener('click', e=>{
   const el=e.target.closest('[data-jump-pid]');
   if(el) jumpToPlayer(el.dataset.jumpPid);
 });
+function timeZoneLabel(d){
+  // 瀏覽器時區：IANA 名稱（如 Asia/Taipei）+ GMT 偏移（如 GMT+8），小時為主、必要時補分鐘
+  let name='';
+  try{ name=Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){}
+  const mins=-d.getTimezoneOffset();
+  const sign=mins>=0?'+':'-';
+  const h=Math.floor(Math.abs(mins)/60), m=Math.abs(mins)%60;
+  const gmt=`GMT${sign}${h}${m?':'+String(m).padStart(2,'0'):''}`;
+  return name && name!==gmt ? `${name} (${gmt})` : gmt;
+}
 function fmtTime(iso){
   if(!iso) return t('time_unrecorded');
   const d=new Date(iso);
   if(isNaN(d.getTime())) return iso;
   const p=n=>String(n).padStart(2,'0');
-  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())} ${timeZoneLabel(d)}`;
 }
 function HEADERS(){ return [t('col_id'),t('col_player'),t('col_coal'),t('col_score'),t('col_kills'),t('col_losses'),t('col_kda'),t('col_captured'),t('col_lost'),t('col_provinces'),t('col_enemy')]; }
 const COLS = ['id','name','teamLabel','score','kills','losses','kda','captured','lost','provinces','enemies'];
@@ -645,7 +656,7 @@ function renderExtraBanner(){
   if(!EXTRA){ el.innerHTML=''; return; }
   el.innerHTML=`<div class="card" style="border-color:rgba(224,168,90,0.4);background:linear-gradient(135deg,rgba(224,168,90,0.12),rgba(20,26,40,0.5));margin-bottom:26px;">
     <h3>${t('extra_title')}</h3>
-    <p style="color:var(--dim);font-size:0.86rem;line-height:1.65;">${t('extra_d1')} <b style="color:var(--text)">${EXTRA.day}</b> ${t('extra_d2')} <b style="color:var(--text)">${EXTRA.ts}</b> ${t('extra_d3')}<b style="color:var(--text)">${t('extra_d4')}</b>。${t('extra_d5')}</p></div>`;
+    <p style="color:var(--dim);font-size:0.86rem;line-height:1.65;">${t('extra_d1')} <b style="color:var(--text)">${EXTRA.day}</b> ${t('extra_d2')} <b style="color:var(--text)">${fmtTime(EXTRA.ts)}</b> ${t('extra_d3')}<b style="color:var(--text)">${t('extra_d4')}</b>。${t('extra_d5')}</p></div>`;
 }
 
 function buildLeaderboard(d, pDay){
