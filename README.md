@@ -107,8 +107,10 @@ games/
 `{gameID}` comes from the game URL and `{N}` is the game-day number. The day's first snapshot is the baseline
 file; later snapshots that day are saved separately with a timestamp (the real extraction time is recorded in
 the `reportedAt` field).
-`meta.json` is written automatically by the day's first extraction: `switchClock` is the estimated daily
-game-day rollover time (schedule time = switchClock + 3 minutes).
+`meta.json` is maintained by the day's first extraction. `switchClock` (the daily game-day rollover time,
+HH:MM) is auto-detected from the game's `nextDayTime` when first creating the entry, and is not overwritten
+afterwards. Schedule time = switchClock + 3 minutes; if it is missing, no scheduled task is registered and
+the scripts print a warning.
 Dashboard data comes from public stats only (score / kills / losses / provinces / coalition score).
 
 ## Configuration

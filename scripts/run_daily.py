@@ -169,6 +169,9 @@ def reregister_if_needed():
     每日成功擷取後檢查一次，對局切換/meta 修正後排程自動跟進。"""
     try:
         st = schedule_time_from_meta()
+        if not st:
+            log("[WARN] 追蹤對局沒有 switchClock，跳過排程重註冊檢查（不會使用任何兜底時間）。")
+            return
         out = subprocess.run(["schtasks", "/Query", "/TN", "Supremacy1914Daily", "/FO", "LIST"],
                              capture_output=True, text=True)
         cur = None

@@ -3,7 +3,8 @@
 
 消費者：所有 scripts/*.py。
 路徑分兩層：ROOT = 專案根目錄（數據/配置/產出），SCRIPTS = 本檔所在目錄（腳本）。
-排程時間不入配置：一律由追蹤對局 meta.json 的 switchClock + 3 分鐘推得。
+排程時間不入配置：一律由追蹤對局 meta.json 的 switchClock + 3 分鐘推得；
+switchClock 缺失時回傳 None（不註冊排程，不使用任何兜底時間）。
 """
 import glob
 import json
@@ -32,7 +33,6 @@ DEFAULTS = {
 }
 
 SCHEDULE_OFFSET_MIN = 3        # 排程時間 = switchClock + 此偏移（分鐘）
-SCHEDULE_FALLBACK = "17:03"    # 尚無任何 meta.json 時的回退排程時間
 
 
 def load_config():
@@ -50,7 +50,7 @@ def schedule_time_from_meta():
     """回傳排程時間（HH:MM）= 追蹤對局的 switchClock + SCHEDULE_OFFSET_MIN 分鐘。
 
     對局選擇：trackGameID 指定者優先；未指定時取 meta 最新（updatedAt 最大）的對局。
-    無任何 meta.json 時回退 SCHEDULE_FALLBACK（此時先開遊戲擷取一次即可校正）。
+    無 switchClock（或格式無效）時回傳 None —— 呼叫端應跳過註冊排程，不使用任何兜底時間。
     """
     metas = []
     for mp in glob.glob(os.path.join(GAMES_DIR, "*", "meta.json")):
@@ -67,10 +67,12 @@ def schedule_time_from_meta():
         chosen = next((m for gid, m in metas if gid == str(track)), None)
     if chosen is None and metas:
         chosen = max(metas, key=lambda gm: str(gm[1].get("updatedAt") or ""))[1]
-    sc = (chosen or {}).get("switchClock") or "17:00"
+    sc = (chosen or {}).get("switchClock")
+    if not sc:
+        return None
     try:
         h, mi = (int(x) for x in str(sc).split(":"))
         dt = datetime(2000, 1, 1, h, mi) + timedelta(minutes=SCHEDULE_OFFSET_MIN)
         return dt.strftime("%H:%M")
     except Exception:
-        return SCHEDULE_FALLBACK
+        return None

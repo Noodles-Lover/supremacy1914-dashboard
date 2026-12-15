@@ -133,18 +133,18 @@ EXTRACT_JS = r"""
       }
     }
 
-    // 對局開始時間（推算切日鐘點）
-    var startInfo = {};
+    // 切日鐘點來源：state 12 的 nextDayTime / startOfGame / endDate（epoch 秒或毫秒）
+    var clockSource = {};
     if (gid) {
-      ['startDate','startTime','start','startTimeStamp','createdAt','gameStartDate','matchStart'].forEach(function(k){
-        if (gid[k] !== undefined && gid[k] !== null) startInfo[k] = gid[k];
+      ['nextDayTime','startOfGame','endDate'].forEach(function(k){
+        if (gid[k] !== undefined && gid[k] !== null) clockSource[k] = gid[k];
       });
     }
 
     return JSON.stringify({
       day: day, victoryPoints: vp, players: players, playerStats: stats,
       relations: relations, coalitions: coal, scores: scores, provinceCounts: pc,
-      startInfo: startInfo
+      clockSource: clockSource
     });
   } catch(e){
     return JSON.stringify({__error__: e.message, stack: (e.stack||'')});
@@ -153,36 +153,27 @@ EXTRACT_JS = r"""
 """
 
 
-def parse_switch_clock(start_info):
-    """從 GameInfo 的開始時間欄位推算每日切日的本地鐘點 (HH:MM)。失敗回傳 None。"""
-    if not isinstance(start_info, dict):
+def switch_clock_from_source(clock_source):
+    """從 GameInfo 的 epoch 欄位換算本地切日鐘點 (HH:MM)。優先 nextDayTime。
+    欄位為 Live 腳本探測確認（state 12）：nextDayTime 毫秒、startOfGame / endDate 秒。
+    """
+    if not isinstance(clock_source, dict):
         return None
-    for k, v in start_info.items():
-        # 數值型：視為 epoch（秒或毫秒）
-        if isinstance(v, (int, float)) and not isinstance(v, bool):
-            s = v / 1000.0 if v > 1e11 else v
-            try:
-                dt = datetime.fromtimestamp(s)
-                return f"{dt.hour:02d}:{dt.minute:02d}"
-            except Exception:
-                pass
-        if isinstance(v, str):
-            s2 = v.strip()
-            # 僅當含時間成分（':' 或 'T'）才視為可推算；純日期無法取得鐘點
-            if (":" in s2) or ("T" in s2):
-                for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S",
-                            "%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M",
-                            "%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S.%f%z",
-                            "%Y-%m-%dT%H:%M:%S%z"):
-                    try:
-                        dt = datetime.strptime(s2, fmt)
-                        return f"{dt.hour:02d}:{dt.minute:02d}"
-                    except Exception:
-                        pass
+    for key in ("nextDayTime", "startOfGame", "endDate"):
+        raw = clock_source.get(key)
+        if raw is None:
+            continue
+        try:
+            v = float(raw)
+        except (TypeError, ValueError):
+            continue
+        secs = v / 1000.0 if v > 1e11 else v
+        try:
+            return datetime.fromtimestamp(secs).strftime("%H:%M")
+        except Exception:
+            continue
     return None
 
-
-SWITCH_FALLBACK = "17:00"  # 無法自動推算時的預設切日鐘點（本對局已知約 17:00）
 
 SEND_TIMEOUT = 30  # CDP 指令回應逾時（秒）：分頁凍結/斷線時避免 await q.get() 無限阻塞
 
@@ -374,21 +365,33 @@ async def _run(no_build: bool):
                   f"統計={len(raw.get('playerStats', {}))} · 聯盟={len(raw.get('coalitions', []))} · "
                   f"領地記錄={len(pc)}")
 
-            # 3.5) 僅「當日首次報告」寫入對局 meta（切日鐘點），供自動化排程（switchClock + 3 分）使用
+            # 3.5) 僅「當日首次報告」更新對局 meta。切日鐘點：保留既有值（含手改，絕不覆蓋），
+            #      沒有才用 GameInfo 的 nextDayTime 自動換算填入；兩者皆無才留空警告。
             if is_first:
-                start_info = raw.get("startInfo", {})
-                switch_clock = parse_switch_clock(start_info) or SWITCH_FALLBACK
-                if switch_clock == SWITCH_FALLBACK and start_info:
-                    print(f"[WARN] 無法從 GameInfo 推算切日鐘點，暫用預設 {SWITCH_FALLBACK}（不正確可在 games/{game_id}/meta.json 手調）。")
+                meta_path = os.path.join(game_dir, "meta.json")
+                switch_clock = None
+                if os.path.exists(meta_path):
+                    try:
+                        with open(meta_path, encoding="utf-8") as mf:
+                            switch_clock = json.load(mf).get("switchClock")
+                    except Exception:
+                        pass
+                if not switch_clock:
+                    switch_clock = switch_clock_from_source(raw.get("clockSource"))
+                    if switch_clock:
+                        print(f"[OK] 對局 {game_id} 自動偵測切日鐘點={switch_clock}（nextDayTime）。")
+                if not switch_clock:
+                    print(f"[WARN] 對局 {game_id} 無法取得切日鐘點；請在 games/{game_id}/meta.json "
+                          f"填寫 switchClock（HH:MM），否則不會註冊每日排程。")
                 meta = {
                     "gameID": game_id,
                     "switchClock": switch_clock,
                     "lastDay": day,
                     "updatedAt": raw.get("reportedAt"),
                 }
-                with open(os.path.join(game_dir, "meta.json"), "w", encoding="utf-8") as mf:
+                with open(meta_path, "w", encoding="utf-8") as mf:
                     json.dump(meta, mf, ensure_ascii=False, indent=2)
-                print(f"[OK] 對局 meta：切日鐘點={switch_clock}")
+                print(f"[OK] 對局 meta：切日鐘點={switch_clock or '未設定'}")
 
             # 4) 產出可檢視 HTML
             if not os.path.exists(OUT_PY):

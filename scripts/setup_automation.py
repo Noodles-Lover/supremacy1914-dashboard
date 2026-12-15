@@ -212,13 +212,17 @@ def main():
         except Exception as e:
             log(f"[WARN] 即時擷取失敗：{e}")
         if not meta:
-            log("[WARN] 無法建立 meta.json（遊戲未開）。排程仍會註冊；開遊戲後重跑本腳本可補建。")
+            log("[WARN] 無法建立 meta.json（遊戲未開）。")
 
     st = config.schedule_time_from_meta()
-    log(f"排程時間：每日 {st}（= 追蹤對局 switchClock + 3 分；無 meta 時回退 {config.SCHEDULE_FALLBACK}）")
-
-    # 2) 註冊 Windows 工作排程器（用健壯 XML 定義，避免靜默失效）
-    register_task(st)
+    if not st:
+        log("[WARN] 追蹤對局沒有 switchClock，無法推算排程時間；跳過註冊每日排程。")
+        log("       請開啟遊戲並執行一次 scripts/extract_day.py（會自動偵測切日鐘點），"
+            "或手動在 games/{gameID}/meta.json 填寫 switchClock 後重跑本腳本。")
+    else:
+        log(f"排程時間：每日 {st}（= 追蹤對局 switchClock + 3 分）")
+        # 2) 註冊 Windows 工作排程器（用健壯 XML 定義，避免靜默失效）
+        register_task(st)
 
     # 3) 推送認證：SSH 優先（推薦，無需 PAT）
     #    remote 已是 SSH（git@ / ssh://）即表示用 SSH key 部署，無需任何憑證設定。
