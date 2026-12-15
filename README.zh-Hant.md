@@ -117,3 +117,7 @@ games/
 |---|---|
 | `retryMinutes` / `retryWindowHours` | 窗口內重試間隔（分）、重試窗口時長（小時） |
 | `trackGameID` | 面板預設開啟的對局；`null` 時取 gameID 最大者。排程時間也依此對局的 `switchClock` 推算 |
+
+## 授權
+
+[MIT](LICENSE) © 2026 Noodles-Lover

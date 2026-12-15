@@ -320,12 +320,10 @@ def build_single(path):
     games = {gid: {"gameID": gid, "days": {str(day): payload}, "order": [day]}}
     gorder = [gid]
 
-    # 額外報告（同日加時間戳者）標註資訊，改由前端 JS 依語言渲染（i18n）
-    reported = day_data.get("reportedAt") or "時間未記錄"
-    ts_disp = (reported.replace("T", " ").replace("+08:00", " (GMT+8)")
-               if reported != "時間未記錄" else "時間未記錄")
+    # 額外報告（同日加時間戳者）標註資訊：只傳原始 ISO 時間，由前端按瀏覽器時區格式化
     is_extra = re.match(r"day_\d+_\d{8}_\d{6}\.json$", os.path.basename(path)) is not None
-    extra_json = json.dumps({"day": day, "ts": ts_disp}, ensure_ascii=False) if is_extra else "null"
+    extra_json = (json.dumps({"day": day, "ts": day_data.get("reportedAt")}, ensure_ascii=False)
+                  if is_extra else "null")
 
     html = render_template(games, gorder, extra_json)
     out_path = re.sub(r"\.json$", ".html", path)

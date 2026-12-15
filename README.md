@@ -127,3 +127,7 @@ Dashboard data comes from public stats only (score / kills / losses / provinces 
 |---|---|
 | `retryMinutes` / `retryWindowHours` | Retry interval (minutes) and retry window length (hours) within the schedule window |
 | `trackGameID` | The match the dashboard opens by default; `null` falls back to the largest gameID. The schedule time is also derived from this match's `switchClock` |
+
+## License
+
+[MIT](LICENSE) © 2026 Noodles-Lover
