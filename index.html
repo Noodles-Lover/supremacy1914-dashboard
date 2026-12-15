@@ -301,6 +301,15 @@ tr[data-jump-pid]:hover{background:rgba(255,255,255,0.06)!important;}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
 </style>
+<!-- 百度統計：僅記錄頁面訪問，不接觸遊戲資料；ID 見 scripts/dashboard_template.html -->
+<script>
+var _hmt = _hmt || [];
+(function() {
+  var hm = document.createElement("script");
+  hm.src = "https://hm.baidu.com/hm.js?e380de9a81878e9d05ff494edceb729f";
+  document.head.appendChild(hm);
+})();
+</script>
 </head>
 <body>
 <div class="container">
@@ -938,16 +947,6 @@ applyStaticText();
 renderExtraBanner();
 render(currentDay);
 buildTrendChart();
-</script>
-<!-- 百度統計：僅記錄頁面訪問，不接觸遊戲資料；ID 見 scripts/dashboard_template.html -->
-<script>
-var _hmt = _hmt || [];
-(function() {
-  var hm = document.createElement("script");
-  hm.src = "https://hm.baidu.com/hm.js?e380de9a81878e9d05ff494edceb729f";
-  var s = document.getElementsByTagName("script")[0];
-  s.parentNode.insertBefore(hm, s);
-})();
 </script>
 </body>
 </html>
