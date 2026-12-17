@@ -136,6 +136,10 @@ section[id],div[id].section{scroll-margin-top:96px;}
 .trend-pill{padding:7px 15px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--dim);font-family:"Sora";font-weight:700;font-size:0.84rem;cursor:pointer;transition:all .3s cubic-bezier(.16,1,.3,1);}
 .trend-pill:hover{color:var(--text);border-color:var(--border-strong);}
 .trend-pill.active{background:var(--accent);color:#1a1206;border-color:var(--accent);}
+.trend-mode{display:flex;gap:8px;margin-bottom:12px;}
+.trend-mode-btn{padding:7px 15px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--dim);font-family:"Sora";font-weight:700;font-size:0.84rem;cursor:pointer;transition:all .3s cubic-bezier(.16,1,.3,1);}
+.trend-mode-btn:hover{color:var(--text);border-color:var(--border-strong);}
+.trend-mode-btn.active{background:var(--accent);color:#1a1206;border-color:var(--accent);}
 .chart-wrap.trend{height:320px;}
 /* leaderboard */
 .lb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
@@ -215,7 +219,7 @@ tr[data-jump-pid]:hover{background:rgba(255,255,255,0.06)!important;}
 .chart-card h3::before{background:var(--gold);}
 .chart-wrap{position:relative;width:100%;}
 .chart-wrap.tall{height:460px;}
-.chart-wrap.med{height:260px;}
+.chart-wrap.med{height:300px;max-width:420px;margin:0 auto;}
 .coal-detail h3::before{background:var(--gold);}
 .coal-row{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,0.04);}
 .coal-row:last-child{border-bottom:none;}
@@ -272,7 +276,7 @@ tr[data-jump-pid]:hover{background:rgba(255,255,255,0.06)!important;}
   .stat .l{font-size:0.65rem;}
   /* 圖表：高度再降，單屏可見更多內容 */
   .chart-wrap.tall{height:240px;}
-  .chart-wrap.med{height:180px;}
+  .chart-wrap.med{height:240px;}
   .chart-wrap.trend{height:200px;}
   /* 搜尋框 / 篩選 pill：尺寸收斂 */
   .trend-player{gap:8px;margin-bottom:10px;}
@@ -280,6 +284,8 @@ tr[data-jump-pid]:hover{background:rgba(255,255,255,0.06)!important;}
   .search-input{padding:7px 10px;font-size:0.82rem;}
   .trend-pills{gap:6px;margin-bottom:10px;}
   .trend-pill{padding:7px 12px;font-size:0.76rem;min-height:34px;}
+  .trend-mode{gap:6px;}
+  .trend-mode-btn{padding:7px 12px;font-size:0.76rem;min-height:34px;}
   /* 榜單：行距與字號收斂 */
   .lb-list li{padding:6px 4px;}
   .lb-name .nm{font-size:0.8rem;}
@@ -373,6 +379,10 @@ var _hmt = _hmt || [];
       <input id="trendSearch" class="search-input" type="search" autocomplete="off" data-i18n-ph="search_trend" placeholder="搜尋玩家…">
     </div>
     <div class="trend-pills" id="trendPills"></div>
+    <div class="trend-mode" id="trendMode">
+      <button type="button" class="trend-mode-btn active" data-m="total" data-i18n="trend_mode_total">累計值</button>
+      <button type="button" class="trend-mode-btn" data-m="delta" data-i18n="trend_mode_delta">每日增量</button>
+    </div>
     <div class="chart-wrap trend"><canvas id="chartTrend"></canvas></div>
   </div>
 </section>
@@ -462,6 +472,7 @@ const I18N = {
     h3_kda:'擊殺 / 陣亡 TOP 10（按擊殺比排序）',
     h3_prov:'領地數量 TOP 15', h3_coal:'聯盟分數排行', h3_score:'分數排行 TOP 15', h3_trend:'指標隨遊戲日變化',
     trend_player_label:'玩家', search_players:'搜尋玩家 / 國家 / ID…', search_trend:'搜尋玩家…', jump_hint:'編輯',
+    trend_mode_total:'累計值', trend_mode_delta:'每日增量', trend_delta_label:'增量',
     dip_title:'敵對關係', dip_enemy:'敵對', dip_newenemy:'紅框為本日新敵對',
     enemy_title:'敵對國情報',
     col_id:'ID', col_player:'玩家', col_nation:'國家', col_coal:'聯盟', col_score:'分數', col_kills:'擊殺', col_losses:'陣亡',
@@ -469,7 +480,7 @@ const I18N = {
     top5_kills:'擊殺數 TOP 5', top5_losses:'陣亡數 TOP 5',
     coal_title:'聯盟明細（共 {n} 個）',
     hero_coal:'聯盟：', hero_score:'分數', hero_kills:'擊殺', hero_losses:'陣亡', hero_kda:'擊殺比', hero_captured:'佔領省份', hero_lost:'被佔領', hero_provinces:'領地數',
-    lb_score:'分數增幅排行', lb_prov:'領地增幅排行', lb_coal:'聯盟分數增幅排行',
+    lb_score:'分數增幅排行', lb_prov:'領地數增幅排行（淨增）', lb_coal:'聯盟分數增幅排行',
     lb_nochange:'暫無變化', lb_needtwo:'需要至少兩個遊戲日才能比較變化',
     defeated_title:'亡國 · 本日領地歸零的玩家', defeated_none:'本日無亡國',
     sub_game:'對局 #', sub_map:'地圖：北美洲', sub_players:' 名人類玩家', sub_goal:'目標', sub_vp:'勝利點', sub_reported:'報告時間',
@@ -488,6 +499,7 @@ const I18N = {
     h3_kda:'Top 10 Kills / Losses (by K/D)',
     h3_prov:'Top 15 Provinces', h3_coal:'Coalition Score Ranking', h3_score:'Top 15 Score', h3_trend:'Metrics over Game Days',
     trend_player_label:'Player', search_players:'Search player / nation / ID…', search_trend:'Search player…', jump_hint:'edit',
+    trend_mode_total:'Cumulative', trend_mode_delta:'Daily gain', trend_delta_label:'gain',
     dip_title:'Hostile Relations', dip_enemy:'Hostile', dip_newenemy:'red border = newly hostile today',
     enemy_title:'Enemy Intel',
     col_id:'ID', col_player:'Player', col_nation:'Nation', col_coal:'Coalition', col_score:'Score', col_kills:'Kills', col_losses:'Losses',
@@ -495,7 +507,7 @@ const I18N = {
     top5_kills:'Top 5 Kills', top5_losses:'Top 5 Losses',
     coal_title:'Coalition Details ({n} total)',
     hero_coal:'Coalition: ', hero_score:'Score', hero_kills:'Kills', hero_losses:'Losses', hero_kda:'K/D', hero_captured:'Captured', hero_lost:'Lost', hero_provinces:'Provinces',
-    lb_score:'Top Score Gains', lb_prov:'Top Province Gains', lb_coal:'Top Coalition Score Gains',
+    lb_score:'Top Score Gains', lb_prov:'Top Province Count Gains (net)', lb_coal:'Top Coalition Score Gains',
     lb_nochange:'No changes', lb_needtwo:'At least two game days are required to compare changes',
     defeated_title:'Eliminated · Players who lost all provinces today', defeated_none:'No eliminations today',
     sub_game:'Game #', sub_map:'Map: North America', sub_players:' human players', sub_goal:'Goal', sub_vp:'Victory Points', sub_reported:'Reported',
@@ -702,9 +714,9 @@ function buildCharts(d){
   charts.prov=new Chart(cl('chartProv'),{type:'bar',data:{labels:nm(c.prov.ids),datasets:[
     {label:t('chart_prov'),data:c.prov.vals,backgroundColor:'rgba(224,168,90,0.68)',borderRadius:3,barThickness:14}
   ]},options:{...baseOpts,indexAxis:'y',plugins:{legend:{display:false}}}});
-  charts.coal=new Chart(cl('chartCoal'),{type:'bar',data:{labels:c.coal.labels,datasets:[
-    {label:t('chart_coalscore'),data:c.coal.scores,backgroundColor:c.coal.colors,borderRadius:4,barThickness:30}
-  ]},options:{...baseOpts,indexAxis:'y',plugins:{legend:{display:false}}}});
+  charts.coal=new Chart(cl('chartCoal'),{type:'doughnut',data:{labels:c.coal.labels,datasets:[
+    {label:t('chart_coalscore'),data:c.coal.scores,backgroundColor:c.coal.colors,borderWidth:2,borderColor:'rgba(12,15,22,0.9)',hoverOffset:6}
+  ]},options:{...baseOpts,cutout:'62%',plugins:{legend:{labels:{color:'#9aa3b6',font:{size:11}}}}}});
   charts.score=new Chart(cl('chartScore'),{type:'bar',data:{labels:nm(c.score.ids),datasets:[
     {label:t('chart_score'),data:c.score.vals,backgroundColor:'rgba(232,196,104,0.68)',borderRadius:3,barThickness:14}
   ]},options:{...baseOpts,indexAxis:'y',plugins:{legend:{display:false}}}});
@@ -789,15 +801,27 @@ const TREND_METRICS=[
   {key:'lost',tk:'trend_lost',color:'rgba(255,140,80,0.95)',fill:'rgba(255,140,80,0.12)'},
 ];
 let trendMetric='score';
+let trendMode='total';  // 'total' 累計值 | 'delta' 每日增量（當日 − 前一日）
 let trendChart=null;
 function playerName(pid){
   return rosterName(DAYS[DAY_ORDER[DAY_ORDER.length-1]], pid);
 }
 function trendSeries(key, pid){
+  let prev=null;
   return DAY_ORDER.map(day=>{
     const row=DAYS[day].tableRows.find(r=>r.id===pid);
-    return row ? row[key] : null;
+    if(!row) return null;
+    const v=row[key];
+    if(trendMode==='delta'){
+      const out=prev===null?null:v-prev;
+      prev=v;
+      return out;
+    }
+    return v;
   });
+}
+function trendLabel(m, pid){
+  return `${t(m.tk)} · ${playerName(pid)}${trendMode==='delta'?' ('+t('trend_delta_label')+')':''}`;
 }
 function buildTrendChart(){
   if(trendChart) trendChart.destroy();
@@ -805,7 +829,7 @@ function buildTrendChart(){
   const pid=+document.getElementById('trendPlayer').value;
   trendChart=new Chart(document.getElementById('chartTrend').getContext('2d'),{
     type:'line',
-    data:{labels:DAY_ORDER,datasets:[{label:`${t(m.tk)} · ${playerName(pid)}`,data:trendSeries(m.key,pid),borderColor:m.color,backgroundColor:m.fill,
+    data:{labels:DAY_ORDER,datasets:[{label:trendLabel(m,pid),data:trendSeries(m.key,pid),borderColor:m.color,backgroundColor:m.fill,
       borderWidth:2.5,tension:0.35,fill:true,pointRadius:4,pointBackgroundColor:m.color,pointBorderColor:'#0c0f16',pointBorderWidth:2}]},
     options:{...baseOpts,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false}},
       scales:{x:{ticks:{color:'#9aa3b6'},grid:{color:'rgba(255,255,255,0.07)'}},
@@ -819,7 +843,17 @@ function buildTrendChart(){
     const mm=TREND_METRICS.find(x=>x.key===trendMetric);
     const pid=+document.getElementById('trendPlayer').value;
     const ds=trendChart.data.datasets[0];
-    ds.label=`${t(mm.tk)} · ${playerName(pid)}`; ds.data=trendSeries(mm.key,pid); ds.borderColor=mm.color; ds.backgroundColor=mm.fill; ds.pointBackgroundColor=mm.color;
+    ds.label=trendLabel(mm,pid); ds.data=trendSeries(mm.key,pid); ds.borderColor=mm.color; ds.backgroundColor=mm.fill; ds.pointBackgroundColor=mm.color;
+    trendChart.update();
+  });
+  const tm=document.getElementById('trendMode');
+  tm.querySelectorAll('.trend-mode-btn').forEach(b=>b.onclick=()=>{
+    trendMode=b.dataset.m;
+    tm.querySelectorAll('.trend-mode-btn').forEach(x=>x.classList.toggle('active',x.dataset.m===trendMode));
+    const mm=TREND_METRICS.find(x=>x.key===trendMetric);
+    const pid=+document.getElementById('trendPlayer').value;
+    const ds=trendChart.data.datasets[0];
+    ds.label=trendLabel(mm,pid); ds.data=trendSeries(mm.key,pid);
     trendChart.update();
   });
 }
