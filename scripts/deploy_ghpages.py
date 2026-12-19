@@ -2,9 +2,8 @@
 """
 Supremacy 1914 — 直接部署到 gh-pages（不經 GitHub Actions）。
 
-做法：用 git worktree 在系統暫存區簽出 gh-pages，複製生成的
-index.html（來自 supremacy1914_dashboard.html）與 games/ 數據備份，
-提交後推送 gh-pages。主分支 main 完全不動，因此 main 只會在改代碼時才 commit。
+上線內容由 main HEAD 的模板與腳本、連同本地 games/ 數據在暫時 worktree 內
+重建而成；再將其與 games/ 數據推送到 gh-pages 分支。main 保持不變。
 
 用法：
   python deploy_ghpages.py            # 部署（需能 push 到 origin/gh-pages，依賴 Git Credential Manager）
@@ -19,10 +18,33 @@ import subprocess
 import argparse
 import datetime
 
-from config import ROOT, HTML_PATH, GAMES_DIR
+from config import ROOT, GAMES_DIR, VENV_PY
 
-HTML = HTML_PATH
 GAMES = GAMES_DIR
+
+def build_published_html():
+    """以 main HEAD 的模板與腳本、本地 games/ 數據，在暫時 worktree 內重建 HTML，回傳其內容。"""
+    src = tempfile.mkdtemp(prefix="sup_publish_")
+    os.rmdir(src)  # git worktree add 需要路徑不存在
+    try:
+        run_git("worktree", "add", "--detach", src, "HEAD")
+        dst_games = os.path.join(src, "games")
+        if os.path.isdir(GAMES):
+            if os.path.isdir(dst_games):
+                shutil.rmtree(dst_games)
+            shutil.copytree(GAMES, dst_games)
+        built = os.path.join(src, "supremacy1914_dashboard.html")
+        if not os.path.exists(built):
+            raise RuntimeError("找不到 build_dashboard.py 或模板，無法重建 HTML。")
+        r = subprocess.run([VENV_PY, os.path.join(src, "scripts", "build_dashboard.py")], cwd=src,
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            raise RuntimeError(f"重建 HTML 失敗：{r.stdout[-500:]} {r.stderr[-500:]}")
+        with open(built, encoding="utf-8") as f:
+            return f.read()
+    finally:
+        run_git("worktree", "remove", "--force", src, check=False)
+        run_git("worktree", "prune", check=False)
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -70,10 +92,8 @@ def run_git(*args, check=True, cwd=ROOT):
 
 
 def deploy(no_push=False, force=False):
-    if not os.path.exists(HTML):
-        raise RuntimeError("找不到 supremacy1914_dashboard.html，請先重建儀表盤。")
+    published_html = build_published_html()
 
-    # 清理上一次可能殘留的 worktree 記錄
     run_git("worktree", "prune", check=False)
 
     wt = tempfile.mkdtemp(prefix="sup_deploy_")
@@ -81,13 +101,13 @@ def deploy(no_push=False, force=False):
     try:
         # 確保能拿到最新的 gh-pages（公開倉庫無憑證也可 fetch）
         run_git("fetch", "origin", "gh-pages", check=False)
-        # 若本地已有 gh-pages 分支（上次 remove 未清乾淨），先刪除避免衝突
+        # worktree add -B 要求本地分支不存在，先刪除
         run_git("branch", "-D", "gh-pages", check=False)
         # -B：明確建立/重設本地 gh-pages 分支並簽出，避免 worktree 落在 detached HEAD 導致無法 push
         run_git("worktree", "add", "-B", "gh-pages", wt, "origin/gh-pages")
 
-        # 複製生成物：index.html（站點入口）
-        shutil.copyfile(HTML, os.path.join(wt, "index.html"))
+        with open(os.path.join(wt, "index.html"), "w", encoding="utf-8") as f:
+            f.write(published_html)
         # 數據備份：整個 games/ 複製過去（含 day_*.json，作為離機備份）
         dst_games = os.path.join(wt, "games")
         if os.path.isdir(GAMES):
