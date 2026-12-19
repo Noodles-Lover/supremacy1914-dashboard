@@ -132,16 +132,10 @@ header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-
 .toc a:hover{color:var(--text);border-color:var(--border-strong);}
 .toc a.active{color:var(--accent);border-color:var(--accent);background:var(--accent-soft);}
 section[id],div[id].section{scroll-margin-top:96px;}
-.trend-pills{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;}
-.trend-pill{padding:7px 15px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--dim);font-family:"Sora";font-weight:700;font-size:0.84rem;cursor:pointer;transition:all .3s cubic-bezier(.16,1,.3,1);}
-.trend-pill:hover{color:var(--text);border-color:var(--border-strong);}
-.trend-pill.active{background:var(--accent);color:#1a1206;border-color:var(--accent);}
-.trend-mode{display:flex;gap:8px;margin-bottom:12px;}
-.trend-mode-btn{padding:7px 15px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--dim);font-family:"Sora";font-weight:700;font-size:0.84rem;cursor:pointer;transition:all .3s cubic-bezier(.16,1,.3,1);}
-.trend-mode-btn:hover{color:var(--text);border-color:var(--border-strong);}
-.trend-mode-btn.active{background:var(--accent);color:#1a1206;border-color:var(--accent);}
-.chart-wrap.trend{height:320px;}
 /* leaderboard */
+/* 各數值章節：當前值圖表 + 變化榜並排 */
+.duo{display:grid;grid-template-columns:1.7fr 1fr;gap:20px;align-items:start;}
+.duo>.lb-card{position:sticky;top:70px;}
 .lb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;}
 .lb-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px;}
 .lb-card h4{font-family:"Sora";font-size:0.82rem;font-weight:700;letter-spacing:0.5px;margin-bottom:14px;color:var(--text);}
@@ -193,18 +187,6 @@ table.dt{width:100%;border-collapse:collapse;font-size:0.85rem;}
 .enemy.war-new{font-weight:800;color:#ff7b78;text-shadow:0 0 10px rgba(239,83,80,0.4);}
 .kda-g{color:var(--green);font-weight:700;} .kda-o{color:var(--text);} .kda-b{color:var(--red);}
 
-/* top5 */
-.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0;}
-.stats h3::before{background:var(--accent);}
-.top5{list-style:none;}
-.top5 li{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:11px;margin-bottom:6px;background:var(--surface-2);transition:background .2s;}
-.top5 li:hover{background:rgba(255,255,255,0.08);}
-.rank{display:inline-flex;align-items:center;justify-content:center;width:25px;height:25px;border-radius:50%;font-family:"Sora";font-size:0.76rem;font-weight:800;flex-shrink:0;}
-.rank.r1{background:rgba(232,196,104,0.25);color:var(--gold);}
-.rank.r2{background:rgba(190,190,190,0.18);color:#c0c0c0;}
-.rank.r3{background:rgba(205,127,50,0.2);color:#cd7f32;}
-.rank.r4,.rank.r5{background:rgba(255,255,255,0.06);color:var(--dim);}
-.top5 .info{flex:1;} .top5 .info .n{display:block;color:var(--dim);font-size:0.76rem;}
 /* 名稱點擊跳轉至全部玩家表 */
 [data-jump-pid]{cursor:pointer;}
 [data-jump-pid]:hover{color:var(--accent)!important;}
@@ -213,23 +195,14 @@ tr[data-jump-pid]:hover{background:rgba(255,255,255,0.06)!important;}
 @keyframes jumpFlash{0%,40%{background:rgba(224,168,90,0.42)!important;}100%{background:transparent!important;}}
 .empty-search{text-align:center;color:var(--dim);padding:26px;}
 .empty-card{text-align:center;color:var(--dim);padding:34px;}
-.top5 .val{font-family:"Sora";font-weight:800;font-size:1.1rem;font-variant-numeric:tabular-nums;}
 
 /* coalition chart + detail */
 .chart-card h3::before{background:var(--gold);}
 .chart-wrap{position:relative;width:100%;}
 .chart-wrap.tall{height:460px;}
-.chart-wrap.med{height:300px;max-width:420px;margin:0 auto;}
-.coal-detail h3::before{background:var(--gold);}
-.coal-row{display:flex;align-items:center;gap:11px;padding:11px 4px;border-bottom:1px solid rgba(255,255,255,0.04);}
-.coal-row:last-child{border-bottom:none;}
-.coal-dot{width:13px;height:13px;border-radius:4px;flex-shrink:0;}
-.coal-name{font-weight:600;}
-.coal-meta{color:var(--dim);font-size:0.78rem;}
-.coal-score{margin-left:auto;font-family:"Sora";font-weight:800;font-size:1.1rem;font-variant-numeric:tabular-nums;}
-.coal-mine{background:rgba(224,168,90,0.08);border-radius:11px;padding-left:12px;padding-right:12px;}
+.chart-wrap.med{height:340px;max-width:520px;margin:0 auto;}
 
-@media(max-width:900px){.hero-row{grid-template-columns:1fr;}.grid-2{grid-template-columns:1fr;}}
+@media(max-width:900px){.hero-row{grid-template-columns:1fr;}.duo{grid-template-columns:1fr;}.duo>.lb-card{position:static;}}
 
 /* ── 手機適配（≤640px）：整體收斂尺寸與間距，避免「縮小版桌面」── */
 @media(max-width:640px){
@@ -277,15 +250,10 @@ tr[data-jump-pid]:hover{background:rgba(255,255,255,0.06)!important;}
   /* 圖表：高度再降，單屏可見更多內容 */
   .chart-wrap.tall{height:240px;}
   .chart-wrap.med{height:240px;}
-  .chart-wrap.trend{height:200px;}
-  /* 搜尋框 / 篩選 pill：尺寸收斂 */
-  .trend-player{gap:8px;margin-bottom:10px;}
+  /* 搜尋框：全寬 */
+  .trend-player{gap:8px;}
   .trend-player select,.search-input{flex:1 1 100%;width:100%;min-width:0;max-width:none;}
   .search-input{padding:7px 10px;font-size:0.82rem;}
-  .trend-pills{gap:6px;margin-bottom:10px;}
-  .trend-pill{padding:7px 12px;font-size:0.76rem;min-height:34px;}
-  .trend-mode{gap:6px;}
-  .trend-mode-btn{padding:7px 12px;font-size:0.76rem;min-height:34px;}
   /* 榜單：行距與字號收斂 */
   .lb-list li{padding:6px 4px;}
   .lb-name .nm{font-size:0.8rem;}
@@ -294,15 +262,6 @@ tr[data-jump-pid]:hover{background:rgba(255,255,255,0.06)!important;}
   /* 表格：更緊湊 + 右側渐隐提示可橫滑 */
   .dt th,.dt td{padding:7px 8px;font-size:0.76rem;}
   .table-wrap{-webkit-mask-image:linear-gradient(to right,#000 92%,transparent 100%);mask-image:linear-gradient(to right,#000 92%,transparent 100%);}
-  /* 聯盟明細 */
-  .coal-row{flex-wrap:wrap;gap:5px 10px;padding:8px 4px;}
-  .coal-name{font-size:0.88rem;}
-  .coal-meta{flex:1 1 100%;min-width:0;line-height:1.5;overflow-wrap:anywhere;}
-  .coal-score{margin-left:auto;font-size:0.98rem;}
-  /* TOP5 / 標籤 */
-  .top5 li{padding:7px 10px;margin-bottom:4px;gap:9px;}
-  .top5 .val{font-size:0.98rem;}
-  .rank{width:22px;height:22px;}
   .tag{font-size:0.72rem;}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
@@ -350,11 +309,10 @@ var _hmt = _hmt || [];
 
 <nav class="toc" id="toc">
   <a href="#sec-me" data-i18n="toc_me">我的視角</a>
-  <a href="#sec-trend" data-i18n="toc_trend">趨勢與變化</a>
-  <a href="#sec-power" data-i18n="toc_power">戰力排行</a>
-  <a href="#sec-prov" data-i18n="toc_prov">領土控制</a>
-  <a href="#sec-coal" data-i18n="toc_coal">聯盟動態</a>
-  <a href="#sec-score" data-i18n="toc_score">分數排行</a>
+  <a href="#sec-score" data-i18n="toc_score">分數</a>
+  <a href="#sec-power" data-i18n="toc_power">戰力</a>
+  <a href="#sec-prov" data-i18n="toc_prov">領土</a>
+  <a href="#sec-coal" data-i18n="toc_coal">聯盟</a>
   <a href="#sec-all" data-i18n="toc_all">全部玩家</a>
 </nav>
 
@@ -368,60 +326,54 @@ var _hmt = _hmt || [];
   <div id="enemyIntel" style="margin-top:20px;"></div>
 </section>
 
-<section class="zone reveal" style="--i:1" id="sec-trend">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_trend">趨勢與變化</h2></div>
-  <div id="leaderboard" class="lb-grid" style="margin-bottom:20px;"></div>
-  <div class="card chart-card" style="margin-bottom:20px;">
-    <h3 data-i18n="h3_trend">指標隨遊戲日變化</h3>
-    <div class="trend-player">
-      <label for="trendPlayer" data-i18n="trend_player_label">玩家</label>
-      <select id="trendPlayer"></select>
-      <input id="trendSearch" class="search-input" type="search" autocomplete="off" data-i18n-ph="search_trend" placeholder="搜尋玩家…">
+<section class="zone reveal" style="--i:1" id="sec-score">
+  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_score">分數</h2></div>
+  <div class="duo">
+    <div class="card chart-card">
+      <h3 data-i18n="h3_score">分數排行 TOP 15</h3>
+      <div class="chart-wrap tall"><canvas id="chartScore"></canvas></div>
     </div>
-    <div class="trend-pills" id="trendPills"></div>
-    <div class="trend-mode" id="trendMode">
-      <button type="button" class="trend-mode-btn active" data-m="total" data-i18n="trend_mode_total">累計值</button>
-      <button type="button" class="trend-mode-btn" data-m="delta" data-i18n="trend_mode_delta">每日增量</button>
-    </div>
-    <div class="chart-wrap trend"><canvas id="chartTrend"></canvas></div>
+    <div id="movesScore"></div>
   </div>
 </section>
 
 <section class="zone reveal" style="--i:2" id="sec-power">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_power">戰力排行</h2></div>
-  <div class="card chart-card" style="margin-bottom:20px;">
-    <h3 data-i18n="h3_kda">擊殺 / 陣亡 TOP 10（按擊殺比排序）</h3>
-    <div class="chart-wrap tall"><canvas id="chartKDA"></canvas></div>
+  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_power">戰力</h2></div>
+  <div class="duo">
+    <div class="card chart-card">
+      <h3 data-i18n="h3_kda">擊殺 / 陣亡 TOP 10（按擊殺比排序）</h3>
+      <div class="chart-wrap tall"><canvas id="chartKDA"></canvas></div>
+    </div>
+    <div id="movesKills"></div>
   </div>
-  <div class="grid-2" id="top5Grid"></div>
 </section>
 
 <section class="zone reveal" style="--i:3" id="sec-prov">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_prov">領土控制</h2></div>
-  <div class="card chart-card" style="margin-bottom:20px;">
-    <h3 data-i18n="h3_prov">領地數量 TOP 15</h3>
-    <div class="chart-wrap tall"><canvas id="chartProv"></canvas></div>
+  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_prov">領土</h2></div>
+  <div class="duo">
+    <div class="card chart-card">
+      <h3 data-i18n="h3_prov">領地數量 TOP 15</h3>
+      <div class="chart-wrap tall"><canvas id="chartProv"></canvas></div>
+    </div>
+    <div>
+      <div id="movesProv" style="margin-bottom:20px;"></div>
+      <div id="movesDefeated"></div>
+    </div>
   </div>
 </section>
 
 <section class="zone reveal" style="--i:4" id="sec-coal">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_coal">聯盟動態</h2></div>
-  <div class="card chart-card" style="margin-bottom:20px;">
-    <h3 data-i18n="h3_coal">聯盟分數排行</h3>
-    <div class="chart-wrap med"><canvas id="chartCoal"></canvas></div>
-  </div>
-  <div id="coalDetail" style="margin-bottom:20px;"></div>
-</section>
-
-<section class="zone reveal" style="--i:5" id="sec-score">
-  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_score">分數排行</h2></div>
-  <div class="card chart-card" style="margin-bottom:20px;">
-    <h3 data-i18n="h3_score">分數排行 TOP 15</h3>
-    <div class="chart-wrap tall"><canvas id="chartScore"></canvas></div>
+  <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_coal">聯盟</h2></div>
+  <div class="duo">
+    <div class="card chart-card">
+      <h3 data-i18n="h3_coal">聯盟分數佔比（人數 · 分數）</h3>
+      <div class="chart-wrap med"><canvas id="chartCoal"></canvas></div>
+    </div>
+    <div id="movesCoal"></div>
   </div>
 </section>
 
-<section class="zone reveal" style="--i:6" id="sec-all">
+<section class="zone reveal" style="--i:5" id="sec-all">
   <div class="zone-head"><span class="dot gold"></span><h2 data-i18n="sec_all">全部玩家</h2>
     <input id="tableSearch" class="search-input" type="search" autocomplete="off" data-i18n-ph="search_players" placeholder="搜尋玩家 / 國家 / ID…" style="margin-left:auto;">
   </div>
@@ -431,7 +383,7 @@ var _hmt = _hmt || [];
 </div>
 
 <script>
-const GAMES = {"10978513": {"gameID": "10978513", "days": {"2": {"meta": {"day": 2, "vp": 1000, "playerCount": 31, "reportedAt": "2026-12-14T21:18:17+08:00"}, "charts": {"kda": {"ids": [3, 19, 6, 41, 23, 4, 22, 43, 39, 42], "kills": [38, 27, 62, 12, 20, 17, 17, 10, 18, 10], "losses": [7, 6, 14, 3, 5, 5, 10, 6, 12, 8]}, "prov": {"ids": [6, 41, 1, 7, 19, 3, 23, 43, 8, 39, 4, 42, 22, 29, 21], "vals": [17, 12, 12, 12, 12, 12, 12, 11, 11, 11, 11, 11, 11, 10, 10]}, "coal": {"labels": ["the nordic​", "The Empire", "Russia"], "scores": [213, 120, 73], "colors": ["rgba(40,140,160,0.82)", "rgba(120,140,40,0.82)", "rgba(120,40,40,0.82)"], "solid": ["rgba(40,140,160,1)", "rgba(120,140,40,1)", "rgba(120,40,40,1)"]}, "score": {"ids": [6, 41, 1, 7, 19, 29, 43, 3, 8, 39, 4, 21, 36, 9, 23], "vals": [80, 73, 72, 70, 70, 65, 63, 61, 61, 61, 60, 60, 60, 59, 59]}}, "roster": {"0": {"name": "player0", "nation": ""}, "1": {"name": "peterli8787", "nation": "Great Britain"}, "2": {"name": "user165358870", "nation": "France"}, "3": {"name": "vsamuel2500", "nation": "The German Empire"}, "4": {"name": "Rimuru Tempest  -", "nation": "Italy"}, "5": {"name": "Prince of Peace3853", "nation": "Russia"}, "6": {"name": "NoodlesLover", "nation": "Sweden"}, "7": {"name": "Mehmet1208", "nation": "The Ottoman Empire"}, "8": {"name": "user46999603", "nation": "Austria-Hungary"}, "9": {"name": "SGYT596", "nation": "Spain"}, "10": {"name": "user35331880", "nation": "Morocco"}, "11": {"name": "Ferdinand I", "nation": "Bulgaria"}, "12": {"name": "Chori2712", "nation": "Greece"}, "13": {"name": "user41874198", "nation": "Poland"}, "14": {"name": "Albert I", "nation": "Belgium"}, "15": {"name": "Christian X", "nation": "Denmark"}, "16": {"name": "Peter I", "nation": "Serbia"}, "17": {"name": "user167824705", "nation": "Rumania"}, "18": {"name": "Manuel de Arriaga", "nation": "Portugal"}, "19": {"name": "user168309537", "nation": "East Algeria"}, "20": {"name": "Shah - e - Hossain", "nation": "West Algeria"}, "21": {"name": "user165525034", "nation": "West Libya"}, "22": {"name": "user168302457", "nation": "East Libya"}, "23": {"name": "user168116799", "nation": "Greenland"}, "24": {"name": "François Clozel", "nation": "French West Africa"}, "25": {"name": "Kasap68688", "nation": "Egypt"}, "26": {"name": "Arkadi Schwezow", "nation": "Perm Krai"}, "27": {"name": "Pjotr Wrangel", "nation": "Livonia"}, "28": {"name": "Boris Kustodijew", "nation": "Astrakhan"}, "29": {"name": "Kacper Szczygie", "nation": "Caucasus"}, "30": {"name": "Фадл", "nation": "Arabia"}, "31": {"name": "Faisal I.", "nation": "Syria"}, "32": {"name": "Emperor of Romans", "nation": "North Canada"}, "33": {"name": "MechHans69", "nation": "South Canada"}, "34": {"name": "Edward Morris", "nation": "Newfoundland"}, "35": {"name": "user164571209", "nation": "Northern USA"}, "36": {"name": "Benjamin Arkinson", "nation": "Central USA"}, "37": {"name": "user166997459", "nation": "Southern USA"}, "38": {"name": "Romain732B", "nation": "Norway"}, "39": {"name": "Oskar9012672", "nation": "Finland"}, "40": {"name": "Alexander II.", "nation": "Western Siberia"}, "41": {"name": "Arman1108", "nation": "Northern Russia"}, "42": {"name": "user168273584", "nation": "Lithuania"}, "43": {"name": "C. W. Hill", "nation": "Ukraine"}, "-1": {"name": "player-1", "nation": ""}}, "top5Kills": [{"id": 6, "name": "NoodlesLover", "nation": "Sweden", "val": 62}, {"id": 3, "name": "vsamuel2500", "nation": "The German Empire", "val": 38}, {"id": 8, "name": "user46999603", "nation": "Austria-Hungary", "val": 33}, {"id": 19, "name": "user168309537", "nation": "East Algeria", "val": 27}, {"id": 38, "name": "Romain732B", "nation": "Norway", "val": 26}], "top5Losses": [{"id": 38, "name": "Romain732B", "nation": "Norway", "val": 80}, {"id": 8, "name": "user46999603", "nation": "Austria-Hungary", "val": 42}, {"id": 2, "name": "user165358870", "nation": "France", "val": 30}, {"id": 20, "name": "Shah - e - Hossain", "nation": "West Algeria", "val": 27}, {"id": 25, "name": "Kasap68688", "nation": "Egypt", "val": 23}], "coalitions": [{"name": "the nordic​", "score": 213, "teamID": 4, "solid": "rgba(40,140,160,1)", "memberCount": 3, "memberIDs": [1, 6, 39]}, {"name": "The Empire", "score": 120, "teamID": 1, "solid": "rgba(120,140,40,1)", "memberCount": 2, "memberIDs": [3, 9]}, {"name": "Russia", "score": 73, "teamID": 5, "solid": "rgba(120,40,40,1)", "memberCount": 1, "memberIDs": [41]}], "tableRows": [{"id": 6, "name": "NoodlesLover", "nation": "Sweden", "team": 4, "teamLabel": "the nordic​", "score": 80, "kills": 62, "losses": 14, "kda": 4.43, "kdaCls": "kda-g", "captured": 8, "lost": 1, "provinces": 17, "enemies": [{"id": 38, "nation": "Norway", "name": "Romain732B", "isNew": true}]}, {"id": 41, "name": "Arman1108", "nation": "Northern Russia", "team": 5, "teamLabel": "Russia", "score": 73, "kills": 12, "losses": 3, "kda": 4.0, "kdaCls": "kda-g", "captured": 2, "lost": 0, "provinces": 12, "enemies": []}, {"id": 1, "name": "peterli8787", "nation": "Great Britain", "team": 4, "teamLabel": "the nordic​", "score": 72, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 2, "lost": 0, "provinces": 12, "enemies": [{"id": 2, "nation": "France", "name": "user165358870", "isNew": true}]}, {"id": 7, "name": "Mehmet1208", "nation": "The Ottoman Empire", "team": 0, "teamLabel": null, "score": 70, "kills": 20, "losses": 19, "kda": 1.05, "kdaCls": "kda-o", "captured": 2, "lost": 0, "provinces": 12, "enemies": []}, {"id": 19, "name": "user168309537", "nation": "East Algeria", "team": 0, "teamLabel": null, "score": 70, "kills": 27, "losses": 6, "kda": 4.5, "kdaCls": "kda-g", "captured": 2, "lost": 0, "provinces": 12, "enemies": [{"id": 20, "nation": "West Algeria", "name": "Shah - e - Hossain", "isNew": true}]}, {"id": 29, "name": "Kacper Szczygie", "nation": "Caucasus", "team": 0, "teamLabel": null, "score": 65, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 43, "name": "C. W. Hill", "nation": "Ukraine", "team": 0, "teamLabel": null, "score": 63, "kills": 10, "losses": 6, "kda": 1.67, "kdaCls": "kda-o", "captured": 1, "lost": 0, "provinces": 11, "enemies": [{"id": 5, "nation": "Russia", "name": "Prince of Peace3853", "isNew": true}]}, {"id": 3, "name": "vsamuel2500", "nation": "The German Empire", "team": 1, "teamLabel": "The Empire", "score": 61, "kills": 38, "losses": 7, "kda": 5.43, "kdaCls": "kda-g", "captured": 2, "lost": 0, "provinces": 12, "enemies": [{"id": 2, "nation": "France", "name": "user165358870", "isNew": true}]}, {"id": 8, "name": "user46999603", "nation": "Austria-Hungary", "team": 0, "teamLabel": null, "score": 61, "kills": 33, "losses": 42, "kda": 0.79, "kdaCls": "kda-b", "captured": 2, "lost": 1, "provinces": 11, "enemies": [{"id": 4, "nation": "Italy", "name": "Rimuru Tempest  -", "isNew": true}]}, {"id": 39, "name": "Oskar9012672", "nation": "Finland", "team": 4, "teamLabel": "the nordic​", "score": 61, "kills": 18, "losses": 12, "kda": 1.5, "kdaCls": "kda-o", "captured": 1, "lost": 0, "provinces": 11, "enemies": [{"id": 38, "nation": "Norway", "name": "Romain732B", "isNew": true}]}, {"id": 4, "name": "Rimuru Tempest  -", "nation": "Italy", "team": 0, "teamLabel": null, "score": 60, "kills": 17, "losses": 5, "kda": 3.4, "kdaCls": "kda-g", "captured": 1, "lost": 0, "provinces": 11, "enemies": [{"id": 8, "nation": "Austria-Hungary", "name": "user46999603", "isNew": true}]}, {"id": 21, "name": "user165525034", "nation": "West Libya", "team": 0, "teamLabel": null, "score": 60, "kills": 3, "losses": 5, "kda": 0.6, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 36, "name": "Benjamin Arkinson", "nation": "Central USA", "team": 0, "teamLabel": null, "score": 60, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 9, "name": "SGYT596", "nation": "Spain", "team": 1, "teamLabel": "The Empire", "score": 59, "kills": 1, "losses": 2, "kda": 0.5, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 23, "name": "user168116799", "nation": "Greenland", "team": 0, "teamLabel": null, "score": 59, "kills": 20, "losses": 5, "kda": 4.0, "kdaCls": "kda-g", "captured": 2, "lost": 0, "provinces": 12, "enemies": []}, {"id": 37, "name": "user166997459", "nation": "Southern USA", "team": 0, "teamLabel": null, "score": 59, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 17, "name": "user167824705", "nation": "Rumania", "team": 0, "teamLabel": null, "score": 58, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 30, "name": "Фадл", "nation": "Arabia", "team": 0, "teamLabel": null, "score": 58, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 32, "name": "Emperor of Romans", "nation": "North Canada", "team": 0, "teamLabel": null, "score": 58, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 42, "name": "user168273584", "nation": "Lithuania", "team": 0, "teamLabel": null, "score": 56, "kills": 10, "losses": 8, "kda": 1.25, "kdaCls": "kda-o", "captured": 1, "lost": 0, "provinces": 11, "enemies": [{"id": 13, "nation": "Poland", "name": "user41874198", "isNew": true}]}, {"id": 10, "name": "user35331880", "nation": "Morocco", "team": 0, "teamLabel": null, "score": 55, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 12, "name": "Chori2712", "nation": "Greece", "team": 0, "teamLabel": null, "score": 55, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 22, "name": "user168302457", "nation": "East Libya", "team": 0, "teamLabel": null, "score": 55, "kills": 17, "losses": 10, "kda": 1.7, "kdaCls": "kda-o", "captured": 1, "lost": 0, "provinces": 11, "enemies": [{"id": 25, "nation": "Egypt", "name": "Kasap68688", "isNew": true}]}, {"id": 33, "name": "MechHans69", "nation": "South Canada", "team": 0, "teamLabel": null, "score": 55, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 35, "name": "user164571209", "nation": "Northern USA", "team": 0, "teamLabel": null, "score": 55, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 25, "name": "Kasap68688", "nation": "Egypt", "team": 0, "teamLabel": null, "score": 54, "kills": 20, "losses": 23, "kda": 0.87, "kdaCls": "kda-b", "captured": 1, "lost": 1, "provinces": 10, "enemies": [{"id": 22, "nation": "East Libya", "name": "user168302457", "isNew": true}]}, {"id": 5, "name": "Prince of Peace3853", "nation": "Russia", "team": 0, "teamLabel": null, "score": 53, "kills": 6, "losses": 10, "kda": 0.6, "kdaCls": "kda-b", "captured": 0, "lost": 1, "provinces": 9, "enemies": [{"id": 43, "nation": "Ukraine", "name": "C. W. Hill", "isNew": true}]}, {"id": 13, "name": "user41874198", "nation": "Poland", "team": 0, "teamLabel": null, "score": 49, "kills": 8, "losses": 10, "kda": 0.8, "kdaCls": "kda-b", "captured": 0, "lost": 1, "provinces": 9, "enemies": [{"id": 42, "nation": "Lithuania", "name": "user168273584", "isNew": true}]}, {"id": 2, "name": "user165358870", "nation": "France", "team": 0, "teamLabel": null, "score": 30, "kills": 8, "losses": 30, "kda": 0.27, "kdaCls": "kda-b", "captured": 1, "lost": 3, "provinces": 8, "enemies": [{"id": 1, "nation": "Great Britain", "name": "peterli8787", "isNew": true}, {"id": 3, "nation": "The German Empire", "name": "vsamuel2500", "isNew": true}]}, {"id": 20, "name": "Shah - e - Hossain", "nation": "West Algeria", "team": 0, "teamLabel": null, "score": 25, "kills": 6, "losses": 27, "kda": 0.22, "kdaCls": "kda-b", "captured": 0, "lost": 2, "provinces": 8, "enemies": [{"id": 19, "nation": "East Algeria", "name": "user168309537", "isNew": true}]}, {"id": 38, "name": "Romain732B", "nation": "Norway", "team": 0, "teamLabel": null, "score": 6, "kills": 26, "losses": 80, "kda": 0.33, "kdaCls": "kda-b", "captured": 1, "lost": 9, "provinces": 2, "enemies": [{"id": 6, "nation": "Sweden", "name": "NoodlesLover", "isNew": true}, {"id": 39, "nation": "Finland", "name": "Oskar9012672", "isNew": true}]}], "defeated": []}}, "order": [2]}};
+const GAMES = {"10978513": {"gameID": "10978513", "days": {"2": {"meta": {"day": 2, "vp": 1000, "playerCount": 31, "reportedAt": "2026-12-14T21:18:17+08:00"}, "charts": {"kda": {"ids": [3, 19, 6, 41, 23, 4, 22, 43, 39, 42], "kills": [38, 27, 62, 12, 20, 17, 17, 10, 18, 10], "losses": [7, 6, 14, 3, 5, 5, 10, 6, 12, 8]}, "prov": {"ids": [6, 41, 1, 7, 19, 3, 23, 43, 8, 39, 4, 42, 22, 29, 21], "vals": [17, 12, 12, 12, 12, 12, 12, 11, 11, 11, 11, 11, 11, 10, 10]}, "coal": {"labels": ["the nordic​", "The Empire", "Russia"], "scores": [213, 120, 73], "colors": ["rgba(40,140,160,0.82)", "rgba(120,140,40,0.82)", "rgba(120,40,40,0.82)"], "solid": ["rgba(40,140,160,1)", "rgba(120,140,40,1)", "rgba(120,40,40,1)"]}, "score": {"ids": [6, 41, 1, 7, 19, 29, 43, 3, 8, 39, 4, 21, 36, 9, 23], "vals": [80, 73, 72, 70, 70, 65, 63, 61, 61, 61, 60, 60, 60, 59, 59]}}, "roster": {"0": {"name": "player0", "nation": ""}, "1": {"name": "peterli8787", "nation": "Great Britain"}, "2": {"name": "user165358870", "nation": "France"}, "3": {"name": "vsamuel2500", "nation": "The German Empire"}, "4": {"name": "Rimuru Tempest  -", "nation": "Italy"}, "5": {"name": "Prince of Peace3853", "nation": "Russia"}, "6": {"name": "NoodlesLover", "nation": "Sweden"}, "7": {"name": "Mehmet1208", "nation": "The Ottoman Empire"}, "8": {"name": "user46999603", "nation": "Austria-Hungary"}, "9": {"name": "SGYT596", "nation": "Spain"}, "10": {"name": "user35331880", "nation": "Morocco"}, "11": {"name": "Ferdinand I", "nation": "Bulgaria"}, "12": {"name": "Chori2712", "nation": "Greece"}, "13": {"name": "user41874198", "nation": "Poland"}, "14": {"name": "Albert I", "nation": "Belgium"}, "15": {"name": "Christian X", "nation": "Denmark"}, "16": {"name": "Peter I", "nation": "Serbia"}, "17": {"name": "user167824705", "nation": "Rumania"}, "18": {"name": "Manuel de Arriaga", "nation": "Portugal"}, "19": {"name": "user168309537", "nation": "East Algeria"}, "20": {"name": "Shah - e - Hossain", "nation": "West Algeria"}, "21": {"name": "user165525034", "nation": "West Libya"}, "22": {"name": "user168302457", "nation": "East Libya"}, "23": {"name": "user168116799", "nation": "Greenland"}, "24": {"name": "François Clozel", "nation": "French West Africa"}, "25": {"name": "Kasap68688", "nation": "Egypt"}, "26": {"name": "Arkadi Schwezow", "nation": "Perm Krai"}, "27": {"name": "Pjotr Wrangel", "nation": "Livonia"}, "28": {"name": "Boris Kustodijew", "nation": "Astrakhan"}, "29": {"name": "Kacper Szczygie", "nation": "Caucasus"}, "30": {"name": "Фадл", "nation": "Arabia"}, "31": {"name": "Faisal I.", "nation": "Syria"}, "32": {"name": "Emperor of Romans", "nation": "North Canada"}, "33": {"name": "MechHans69", "nation": "South Canada"}, "34": {"name": "Edward Morris", "nation": "Newfoundland"}, "35": {"name": "user164571209", "nation": "Northern USA"}, "36": {"name": "Benjamin Arkinson", "nation": "Central USA"}, "37": {"name": "user166997459", "nation": "Southern USA"}, "38": {"name": "Romain732B", "nation": "Norway"}, "39": {"name": "Oskar9012672", "nation": "Finland"}, "40": {"name": "Alexander II.", "nation": "Western Siberia"}, "41": {"name": "Arman1108", "nation": "Northern Russia"}, "42": {"name": "user168273584", "nation": "Lithuania"}, "43": {"name": "C. W. Hill", "nation": "Ukraine"}, "-1": {"name": "player-1", "nation": ""}}, "coalitions": [{"name": "the nordic​", "score": 213, "teamID": 4, "solid": "rgba(40,140,160,1)", "memberCount": 3, "memberIDs": [1, 6, 39]}, {"name": "The Empire", "score": 120, "teamID": 1, "solid": "rgba(120,140,40,1)", "memberCount": 2, "memberIDs": [3, 9]}, {"name": "Russia", "score": 73, "teamID": 5, "solid": "rgba(120,40,40,1)", "memberCount": 1, "memberIDs": [41]}], "tableRows": [{"id": 6, "name": "NoodlesLover", "nation": "Sweden", "team": 4, "teamLabel": "the nordic​", "score": 80, "kills": 62, "losses": 14, "kda": 4.43, "kdaCls": "kda-g", "captured": 8, "lost": 1, "provinces": 17, "enemies": [{"id": 38, "nation": "Norway", "name": "Romain732B", "isNew": true}]}, {"id": 41, "name": "Arman1108", "nation": "Northern Russia", "team": 5, "teamLabel": "Russia", "score": 73, "kills": 12, "losses": 3, "kda": 4.0, "kdaCls": "kda-g", "captured": 2, "lost": 0, "provinces": 12, "enemies": []}, {"id": 1, "name": "peterli8787", "nation": "Great Britain", "team": 4, "teamLabel": "the nordic​", "score": 72, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 2, "lost": 0, "provinces": 12, "enemies": [{"id": 2, "nation": "France", "name": "user165358870", "isNew": true}]}, {"id": 7, "name": "Mehmet1208", "nation": "The Ottoman Empire", "team": 0, "teamLabel": null, "score": 70, "kills": 20, "losses": 19, "kda": 1.05, "kdaCls": "kda-o", "captured": 2, "lost": 0, "provinces": 12, "enemies": []}, {"id": 19, "name": "user168309537", "nation": "East Algeria", "team": 0, "teamLabel": null, "score": 70, "kills": 27, "losses": 6, "kda": 4.5, "kdaCls": "kda-g", "captured": 2, "lost": 0, "provinces": 12, "enemies": [{"id": 20, "nation": "West Algeria", "name": "Shah - e - Hossain", "isNew": true}]}, {"id": 29, "name": "Kacper Szczygie", "nation": "Caucasus", "team": 0, "teamLabel": null, "score": 65, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 43, "name": "C. W. Hill", "nation": "Ukraine", "team": 0, "teamLabel": null, "score": 63, "kills": 10, "losses": 6, "kda": 1.67, "kdaCls": "kda-o", "captured": 1, "lost": 0, "provinces": 11, "enemies": [{"id": 5, "nation": "Russia", "name": "Prince of Peace3853", "isNew": true}]}, {"id": 3, "name": "vsamuel2500", "nation": "The German Empire", "team": 1, "teamLabel": "The Empire", "score": 61, "kills": 38, "losses": 7, "kda": 5.43, "kdaCls": "kda-g", "captured": 2, "lost": 0, "provinces": 12, "enemies": [{"id": 2, "nation": "France", "name": "user165358870", "isNew": true}]}, {"id": 8, "name": "user46999603", "nation": "Austria-Hungary", "team": 0, "teamLabel": null, "score": 61, "kills": 33, "losses": 42, "kda": 0.79, "kdaCls": "kda-b", "captured": 2, "lost": 1, "provinces": 11, "enemies": [{"id": 4, "nation": "Italy", "name": "Rimuru Tempest  -", "isNew": true}]}, {"id": 39, "name": "Oskar9012672", "nation": "Finland", "team": 4, "teamLabel": "the nordic​", "score": 61, "kills": 18, "losses": 12, "kda": 1.5, "kdaCls": "kda-o", "captured": 1, "lost": 0, "provinces": 11, "enemies": [{"id": 38, "nation": "Norway", "name": "Romain732B", "isNew": true}]}, {"id": 4, "name": "Rimuru Tempest  -", "nation": "Italy", "team": 0, "teamLabel": null, "score": 60, "kills": 17, "losses": 5, "kda": 3.4, "kdaCls": "kda-g", "captured": 1, "lost": 0, "provinces": 11, "enemies": [{"id": 8, "nation": "Austria-Hungary", "name": "user46999603", "isNew": true}]}, {"id": 21, "name": "user165525034", "nation": "West Libya", "team": 0, "teamLabel": null, "score": 60, "kills": 3, "losses": 5, "kda": 0.6, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 36, "name": "Benjamin Arkinson", "nation": "Central USA", "team": 0, "teamLabel": null, "score": 60, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 9, "name": "SGYT596", "nation": "Spain", "team": 1, "teamLabel": "The Empire", "score": 59, "kills": 1, "losses": 2, "kda": 0.5, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 23, "name": "user168116799", "nation": "Greenland", "team": 0, "teamLabel": null, "score": 59, "kills": 20, "losses": 5, "kda": 4.0, "kdaCls": "kda-g", "captured": 2, "lost": 0, "provinces": 12, "enemies": []}, {"id": 37, "name": "user166997459", "nation": "Southern USA", "team": 0, "teamLabel": null, "score": 59, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 17, "name": "user167824705", "nation": "Rumania", "team": 0, "teamLabel": null, "score": 58, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 30, "name": "Фадл", "nation": "Arabia", "team": 0, "teamLabel": null, "score": 58, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 32, "name": "Emperor of Romans", "nation": "North Canada", "team": 0, "teamLabel": null, "score": 58, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 42, "name": "user168273584", "nation": "Lithuania", "team": 0, "teamLabel": null, "score": 56, "kills": 10, "losses": 8, "kda": 1.25, "kdaCls": "kda-o", "captured": 1, "lost": 0, "provinces": 11, "enemies": [{"id": 13, "nation": "Poland", "name": "user41874198", "isNew": true}]}, {"id": 10, "name": "user35331880", "nation": "Morocco", "team": 0, "teamLabel": null, "score": 55, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 12, "name": "Chori2712", "nation": "Greece", "team": 0, "teamLabel": null, "score": 55, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 22, "name": "user168302457", "nation": "East Libya", "team": 0, "teamLabel": null, "score": 55, "kills": 17, "losses": 10, "kda": 1.7, "kdaCls": "kda-o", "captured": 1, "lost": 0, "provinces": 11, "enemies": [{"id": 25, "nation": "Egypt", "name": "Kasap68688", "isNew": true}]}, {"id": 33, "name": "MechHans69", "nation": "South Canada", "team": 0, "teamLabel": null, "score": 55, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 35, "name": "user164571209", "nation": "Northern USA", "team": 0, "teamLabel": null, "score": 55, "kills": 0, "losses": 0, "kda": 0.0, "kdaCls": "kda-b", "captured": 0, "lost": 0, "provinces": 10, "enemies": []}, {"id": 25, "name": "Kasap68688", "nation": "Egypt", "team": 0, "teamLabel": null, "score": 54, "kills": 20, "losses": 23, "kda": 0.87, "kdaCls": "kda-b", "captured": 1, "lost": 1, "provinces": 10, "enemies": [{"id": 22, "nation": "East Libya", "name": "user168302457", "isNew": true}]}, {"id": 5, "name": "Prince of Peace3853", "nation": "Russia", "team": 0, "teamLabel": null, "score": 53, "kills": 6, "losses": 10, "kda": 0.6, "kdaCls": "kda-b", "captured": 0, "lost": 1, "provinces": 9, "enemies": [{"id": 43, "nation": "Ukraine", "name": "C. W. Hill", "isNew": true}]}, {"id": 13, "name": "user41874198", "nation": "Poland", "team": 0, "teamLabel": null, "score": 49, "kills": 8, "losses": 10, "kda": 0.8, "kdaCls": "kda-b", "captured": 0, "lost": 1, "provinces": 9, "enemies": [{"id": 42, "nation": "Lithuania", "name": "user168273584", "isNew": true}]}, {"id": 2, "name": "user165358870", "nation": "France", "team": 0, "teamLabel": null, "score": 30, "kills": 8, "losses": 30, "kda": 0.27, "kdaCls": "kda-b", "captured": 1, "lost": 3, "provinces": 8, "enemies": [{"id": 1, "nation": "Great Britain", "name": "peterli8787", "isNew": true}, {"id": 3, "nation": "The German Empire", "name": "vsamuel2500", "isNew": true}]}, {"id": 20, "name": "Shah - e - Hossain", "nation": "West Algeria", "team": 0, "teamLabel": null, "score": 25, "kills": 6, "losses": 27, "kda": 0.22, "kdaCls": "kda-b", "captured": 0, "lost": 2, "provinces": 8, "enemies": [{"id": 19, "nation": "East Algeria", "name": "user168309537", "isNew": true}]}, {"id": 38, "name": "Romain732B", "nation": "Norway", "team": 0, "teamLabel": null, "score": 6, "kills": 26, "losses": 80, "kda": 0.33, "kdaCls": "kda-b", "captured": 1, "lost": 9, "provinces": 2, "enemies": [{"id": 6, "nation": "Sweden", "name": "NoodlesLover", "isNew": true}, {"id": 39, "nation": "Finland", "name": "Oskar9012672", "isNew": true}]}], "defeated": []}}, "order": [2]}};
 const GAME_ORDER = ["10978513"];
 const EXTRA = null;
 const DEFAULT_GAME = null;  // config.json 的 trackGameID，null 時取最大 gameID
@@ -467,56 +419,48 @@ const charts = {};
 const I18N = {
   zh: {
     lbl_game:'對局', lbl_day:'遊戲日', lbl_lang:'語言', lbl_order:'顯示', nopt_nation:'國家優先', nopt_player:'玩家優先',
-    toc_me:'我的視角', toc_power:'戰力排行', toc_prov:'領土控制', toc_coal:'聯盟動態', toc_score:'分數排行', toc_all:'全部玩家', toc_trend:'趨勢與變化',
-    sec_me:'我的視角', sec_power:'戰力排行', sec_prov:'領土控制', sec_coal:'聯盟動態', sec_score:'分數排行', sec_all:'全部玩家', sec_trend:'趨勢與變化',
+    toc_me:'我的視角', toc_power:'戰力', toc_prov:'領土', toc_coal:'聯盟', toc_score:'分數', toc_all:'全部玩家',
+    sec_me:'我的視角', sec_power:'戰力', sec_prov:'領土', sec_coal:'聯盟', sec_score:'分數', sec_all:'全部玩家',
     h3_kda:'擊殺 / 陣亡 TOP 10（按擊殺比排序）',
-    h3_prov:'領地數量 TOP 15', h3_coal:'聯盟分數排行', h3_score:'分數排行 TOP 15', h3_trend:'指標隨遊戲日變化',
-    trend_player_label:'玩家', search_players:'搜尋玩家 / 國家 / ID…', search_trend:'搜尋玩家…', jump_hint:'編輯',
-    trend_mode_total:'累計值', trend_mode_delta:'每日增量', trend_delta_label:'增量',
+    h3_prov:'領地數量 TOP 15', h3_coal:'聯盟分數佔比（人數 · 分數）', h3_score:'分數排行 TOP 15',
+    search_players:'搜尋玩家 / 國家 / ID…', jump_hint:'編輯',
     dip_title:'敵對關係', dip_enemy:'敵對', dip_newenemy:'紅框為本日新敵對',
     enemy_title:'敵對國情報',
     col_id:'ID', col_player:'玩家', col_nation:'國家', col_coal:'聯盟', col_score:'分數', col_kills:'擊殺', col_losses:'陣亡',
     col_kda:'擊殺比', col_captured:'佔領', col_lost:'被佔領', col_provinces:'領地', col_enemy:'敵對',
-    top5_kills:'擊殺數 TOP 5', top5_losses:'陣亡數 TOP 5',
-    coal_title:'聯盟明細（共 {n} 個）',
     hero_coal:'聯盟：', hero_score:'分數', hero_kills:'擊殺', hero_losses:'陣亡', hero_kda:'擊殺比', hero_captured:'佔領省份', hero_lost:'被佔領', hero_provinces:'領地數',
-    lb_score:'分數增幅排行', lb_prov:'領地數增幅排行（淨增）', lb_coal:'聯盟分數增幅排行',
+    lb_score:'分數增幅', lb_kills:'擊殺增幅', lb_prov:'領地淨增', lb_coal:'聯盟分數增幅',
     lb_nochange:'暫無變化', lb_needtwo:'需要至少兩個遊戲日才能比較變化',
     defeated_title:'亡國 · 本日領地歸零的玩家', defeated_none:'本日無亡國',
     sub_game:'對局 #', sub_map:'地圖：北美洲', sub_players:' 名人類玩家', sub_goal:'目標', sub_vp:'勝利點', sub_reported:'報告時間',
     chart_kills:'擊殺', chart_losses:'陣亡', chart_prov:'領地數', chart_coalscore:'聯盟分數', chart_score:'分數',
-    trend_score:'分數', trend_kills:'擊殺', trend_losses:'陣亡', trend_provinces:'領地', trend_captured:'佔領', trend_lost:'被佔領',
     table_title:'全部人類玩家（按分數降序，{n} 人）',
     extra_title:'額外報告 · 即時快照',
     extra_d1:'這是遊戲日', extra_d2:'於', extra_d3:'擷取的額外報告，僅供即時查看，', extra_d4:'未納入主面板的趨勢與變化', extra_d5:'。如需歸入趨勢，請以該日首次擷取為基準。',
-    unit_ppl:'人', player_x:'玩家', coal_members:'人 · ', time_unrecorded:'時間未記錄', brand_panel:'戰況面板', no_coalition:'無聯盟',
+    unit_ppl:'人', player_x:'玩家', coal_members:'成員', coal_pie_ppl:'人', time_unrecorded:'時間未記錄', brand_panel:'戰況面板', no_coalition:'無聯盟',
     me_pick_ph:'選擇玩家…', me_pick:'請於上方下拉選單選擇「我」的玩家 ID，選擇會依對局保存在瀏覽器本地。',
   },
   en: {
     lbl_game:'Game', lbl_day:'Game Day', lbl_lang:'Language', lbl_order:'Display', nopt_nation:'Nation first', nopt_player:'Player first',
-    toc_me:'My View', toc_power:'Power Ranking', toc_prov:'Territory', toc_coal:'Coalitions', toc_score:'Score Ranking', toc_all:'All Players', toc_trend:'Trends & Changes',
-    sec_me:'My View', sec_power:'Power Ranking', sec_prov:'Territory Control', sec_coal:'Coalition Activity', sec_score:'Score Ranking', sec_all:'All Players', sec_trend:'Trends & Changes',
+    toc_me:'My View', toc_power:'Combat', toc_prov:'Territory', toc_coal:'Coalitions', toc_score:'Score', toc_all:'All Players',
+    sec_me:'My View', sec_power:'Combat', sec_prov:'Territory Control', sec_coal:'Coalitions', sec_score:'Score', sec_all:'All Players',
     h3_kda:'Top 10 Kills / Losses (by K/D)',
-    h3_prov:'Top 15 Provinces', h3_coal:'Coalition Score Ranking', h3_score:'Top 15 Score', h3_trend:'Metrics over Game Days',
-    trend_player_label:'Player', search_players:'Search player / nation / ID…', search_trend:'Search player…', jump_hint:'edit',
-    trend_mode_total:'Cumulative', trend_mode_delta:'Daily gain', trend_delta_label:'gain',
+    h3_prov:'Top 15 Provinces', h3_coal:'Coalition Shares (members · score)', h3_score:'Top 15 Score',
+    search_players:'Search player / nation / ID…', jump_hint:'edit',
     dip_title:'Hostile Relations', dip_enemy:'Hostile', dip_newenemy:'red border = newly hostile today',
     enemy_title:'Enemy Intel',
     col_id:'ID', col_player:'Player', col_nation:'Nation', col_coal:'Coalition', col_score:'Score', col_kills:'Kills', col_losses:'Losses',
     col_kda:'K/D', col_captured:'Captured', col_lost:'Lost', col_provinces:'Provinces', col_enemy:'Hostile',
-    top5_kills:'Top 5 Kills', top5_losses:'Top 5 Losses',
-    coal_title:'Coalition Details ({n} total)',
     hero_coal:'Coalition: ', hero_score:'Score', hero_kills:'Kills', hero_losses:'Losses', hero_kda:'K/D', hero_captured:'Captured', hero_lost:'Lost', hero_provinces:'Provinces',
-    lb_score:'Top Score Gains', lb_prov:'Top Province Count Gains (net)', lb_coal:'Top Coalition Score Gains',
+    lb_score:'Top Score Gains', lb_kills:'Top Kill Gains', lb_prov:'Top Province Gains (net)', lb_coal:'Top Coalition Score Gains',
     lb_nochange:'No changes', lb_needtwo:'At least two game days are required to compare changes',
     defeated_title:'Eliminated · Players who lost all provinces today', defeated_none:'No eliminations today',
     sub_game:'Game #', sub_map:'Map: North America', sub_players:' human players', sub_goal:'Goal', sub_vp:'Victory Points', sub_reported:'Reported',
     chart_kills:'Kills', chart_losses:'Losses', chart_prov:'Provinces', chart_coalscore:'Coalition Score', chart_score:'Score',
-    trend_score:'Score', trend_kills:'Kills', trend_losses:'Losses', trend_provinces:'Provinces', trend_captured:'Captured', trend_lost:'Lost',
     table_title:'All Human Players (by score, {n} players)',
     extra_title:'Extra Report · Live Snapshot',
     extra_d1:'This is an extra report captured on game day', extra_d2:'at', extra_d3:'for live viewing only,', extra_d4:'not included in the main dashboard trends & changes', extra_d5:'. To include it in trends, capture it as the first report of that day.',
-    unit_ppl:'', player_x:'Player', coal_members:' members · ', time_unrecorded:'Time not recorded', brand_panel:'War Dashboard', no_coalition:'No Coalition',
+    unit_ppl:'', player_x:'Player', coal_members:'Members', coal_pie_ppl:' members', time_unrecorded:'Time not recorded', brand_panel:'War Dashboard', no_coalition:'No Coalition',
     me_pick_ph:'Select player…', me_pick:'Pick your player ID in the dropdown above. The choice is saved per game in this browser.',
   },
 };
@@ -646,29 +590,6 @@ function enemyHtml(d, m){
       <th>${t(h1)}</th><th>${t(h2)}</th><th>${t('col_score')}</th><th>${t('col_kills')}</th><th>${t('col_losses')}</th><th>${t('col_kda')}</th><th>${t('col_captured')}</th><th>${t('col_lost')}</th><th>${t('col_provinces')}</th>
     </tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
-function top5Html(d){
-  const info = r => (NAME_ORDER==='nation'
-    ? `${esc(r.nation)}<span class="n">${esc(r.name)}</span>`
-    : `${esc(r.name)}<span class="n">${esc(r.nation)}</span>`);
-  const k = d.top5Kills.map((r,i)=>`<li data-jump-pid="${r.id}"><span class="rank r${i+1}">${i+1}</span>
-    <span class="info">${info(r)}</span>
-    <span class="val green">${r.val}</span></li>`).join('');
-  const l = d.top5Losses.map((r,i)=>`<li data-jump-pid="${r.id}"><span class="rank r${i+1}">${i+1}</span>
-    <span class="info">${info(r)}</span>
-    <span class="val red">${r.val}</span></li>`).join('');
-  return `<div class="card stats"><h3>${t('top5_kills')}</h3><ul class="top5">${k}</ul></div>
-    <div class="card stats"><h3>${t('top5_losses')}</h3><ul class="top5">${l}</ul></div>`;
-}
-function coalHtml(d, m){
-  const rows = d.coalitions.map(c=>{
-    const mine = m && c.teamID === m.team;
-    return `<div class="coal-row${mine?' coal-mine':''}">
-    <span class="coal-dot" style="background:${c.solid}"></span>
-    <span class="coal-name">${esc(c.name)}${mine?' ★':''}</span>
-    <span class="coal-meta">${c.memberCount}${t('coal_members')}${c.memberIDs.map(id=>rosterName(d,id)).join(', ')||'—'}</span>
-    <span class="coal-score" style="color:${c.solid}">${c.score}</span></div>`;}).join('');
-  return `<div class="card coal-detail"><h3>${t('coal_title').replace('{n}', d.coalitions.length)}</h3>${rows}</div>`;
-}
 function enemyTags(arr){
   if(!arr || !arr.length) return '—';
   return arr.map(e=>`<span class="enemy${e.isNew?' war-new':''}" data-jump-pid="${e.id}">${fmtPair(e.name, e.nation)}</span>`).join(sep());
@@ -714,9 +635,23 @@ function buildCharts(d){
   charts.prov=new Chart(cl('chartProv'),{type:'bar',data:{labels:nm(c.prov.ids),datasets:[
     {label:t('chart_prov'),data:c.prov.vals,backgroundColor:'rgba(224,168,90,0.68)',borderRadius:3,barThickness:14}
   ]},options:{...baseOpts,indexAxis:'y',plugins:{legend:{display:false}}}});
-  charts.coal=new Chart(cl('chartCoal'),{type:'doughnut',data:{labels:c.coal.labels,datasets:[
-    {label:t('chart_coalscore'),data:c.coal.scores,backgroundColor:c.coal.colors,borderWidth:2,borderColor:'rgba(12,15,22,0.9)',hoverOffset:6}
-  ]},options:{...baseOpts,cutout:'62%',plugins:{legend:{labels:{color:'#9aa3b6',font:{size:11}}}}}});
+  // 聯盟圓餅：扇區標籤含人數與分數，tooltip 顯示成員名單，「我」所在聯盟以強調色描邊
+  const coals=d.coalitions;
+  const me=meView(d);
+  const isMine = c => me && c.teamID === me.team;
+  charts.coal=new Chart(cl('chartCoal'),{type:'doughnut',data:{
+    labels:coals.map(c=>`${c.name} · ${c.memberCount}${t('coal_pie_ppl')} · ${c.score}`),
+    datasets:[{data:coals.map(c=>c.score),
+      backgroundColor:coals.map(c=>c.solid),
+      borderColor:coals.map(c=>isMine(c)?'#e6ad5e':'rgba(12,15,22,0.9)'),
+      borderWidth:coals.map(c=>isMine(c)?3.5:2),
+      hoverOffset:8}]},
+    options:{...baseOpts,cutout:'58%',scales:{},plugins:{
+      legend:{labels:{color:'#9aa3b6',font:{size:11}}},
+      tooltip:{callbacks:{label:ctx=>{
+        const c=coals[ctx.dataIndex];
+        return `${t('coal_members')}: ${c.memberIDs.map(id=>rosterName(d,id)).join(', ')||'—'}`;
+      }}}}}});
   charts.score=new Chart(cl('chartScore'),{type:'bar',data:{labels:nm(c.score.ids),datasets:[
     {label:t('chart_score'),data:c.score.vals,backgroundColor:'rgba(232,196,104,0.68)',borderRadius:3,barThickness:14}
   ]},options:{...baseOpts,indexAxis:'y',plugins:{legend:{display:false}}}});
@@ -736,9 +671,7 @@ function render(day){
   document.getElementById('heroCard').innerHTML = me ? heroHtml(me, prevMe) : mePlaceholder();
   document.getElementById('dipCard').innerHTML = me ? dipHtml(me) : '';
   document.getElementById('enemyIntel').innerHTML = me ? enemyHtml(d, me) : '';
-  document.getElementById('top5Grid').innerHTML=top5Html(d);
-  document.getElementById('coalDetail').innerHTML=coalHtml(d, me);
-  buildLeaderboard(d, pDay);
+  buildMoves(d, pDay);
   currentRows=d.tableRows.slice();
   buildTable();
   buildCharts(d);
@@ -755,107 +688,45 @@ function renderExtraBanner(){
     <p style="color:var(--dim);font-size:0.86rem;line-height:1.65;">${t('extra_d1')} <b style="color:var(--text)">${EXTRA.day}</b> ${t('extra_d2')} <b style="color:var(--text)">${fmtTime(EXTRA.ts)}</b> ${t('extra_d3')}<b style="color:var(--text)">${t('extra_d4')}</b>。${t('extra_d5')}</p></div>`;
 }
 
-function buildLeaderboard(d, pDay){
-  const lb=document.getElementById('leaderboard');
+function buildMoves(d, pDay){
   // 名稱主/次行依優先序顯示（nm=主要、nt=次要）
   const lbPair = (name, nation) => (NAME_ORDER==='nation'
     ? `<span class="nm">${esc(nation)}</span><span class="nt">${esc(name)}</span>`
     : `<span class="nm">${esc(name)}</span><span class="nt">${esc(nation)}</span>`);
-  if(pDay===null){
-    lb.innerHTML=`<div class="card empty-card" style="grid-column:1/-1;">${t('lb_needtwo')}</div>`;
-    return;
-  }
-  const prevRows={}; DAYS[pDay].tableRows.forEach(r=>prevRows[r.id]=r);
-  const cur=d.tableRows;
-  const scoreMoves=cur.map(r=>{ const p=prevRows[r.id]; return {id:r.id,name:r.name,nation:r.nation,dv:p?r.score-p.score:0}; })
-    .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv).slice(0,8);
-  const provMoves=cur.map(r=>{ const p=prevRows[r.id]; return {id:r.id,name:r.name,nation:r.nation,dv:p?r.provinces-p.provinces:0}; })
-    .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv).slice(0,8);
-  const prevCoal={}; DAYS[pDay].coalitions.forEach(c=>prevCoal[c.name]=c.score);
-  const coalMoves=d.coalitions.map(c=>({name:c.name,dv:c.score-(prevCoal[c.name]!=null?prevCoal[c.name]:0)}))
-    .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv);
-  const card=(title,list)=>`<div class="lb-card"><h4>${title}</h4>${list}</div>`;
-  const listHtml=(moves)=>{
+  const needTwo = pDay===null;
+  const emptyCard = `<div class="lb-card"><div class="lb-empty">${t('lb_needtwo')}</div></div>`;
+  const card = (el, title, list) => {
+    document.getElementById(el).innerHTML =
+      `<div class="lb-card"><h4>${title}</h4>${needTwo ? '' : list}</div>`;
+  };
+  const listHtml = moves => {
     if(!moves.length) return `<div class="lb-empty">${t('lb_nochange')}</div>`;
     return `<ul class="lb-list">`+moves.map((m,i)=>`<li${m.id!=null?` data-jump-pid="${m.id}"`:''}>
       <span class="lb-rank ${i<3?'r'+(i+1):''}">${i+1}</span>
       <span class="lb-name">${m.nation!=null ? lbPair(m.name, m.nation) : `<span class="nm">${esc(m.name)}</span>`}</span>
       <span class="lb-delta up">▲${m.dv}</span></li>`).join('')+`</ul>`;
   };
+  let prevRows=null, prevCoal=null;
+  if(!needTwo){
+    prevRows={}; DAYS[pDay].tableRows.forEach(r=>prevRows[r.id]=r);
+    prevCoal={}; DAYS[pDay].coalitions.forEach(c=>prevCoal[c.name]=c.score);
+  }
+  const movesOf = key => d.tableRows
+    .map(r=>{ const p=prevRows&&prevRows[r.id]; return {id:r.id,name:r.name,nation:r.nation,dv:p?r[key]-p[key]:0}; })
+    .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv).slice(0,8);
+  const coalMoves=d.coalitions.map(c=>({name:c.name,dv:c.score-(prevCoal&&prevCoal[c.name]!=null?prevCoal[c.name]:0)}))
+    .filter(x=>x.dv>0).sort((a,b)=>b.dv-a.dv);
+  card('movesScore', t('lb_score'), listHtml(movesOf('score')));
+  card('movesKills', t('lb_kills'), listHtml(movesOf('kills')));
+  card('movesProv',  t('lb_prov'),  listHtml(movesOf('provinces')));
+  card('movesCoal',  t('lb_coal'),  listHtml(coalMoves));
   const defeated=(d.defeated||[]);
-  const defeatedCard=`<div class="lb-card" style="grid-column:1/-1;border-color:rgba(239,83,80,0.35);background:linear-gradient(135deg,rgba(239,83,80,0.10),rgba(20,26,40,0.5));"><h4 style="color:var(--red)">${t('defeated_title')}</h4>${defeated.length
+  document.getElementById('movesDefeated').innerHTML=`<div class="lb-card" style="border-color:rgba(239,83,80,0.35);background:linear-gradient(135deg,rgba(239,83,80,0.10),rgba(20,26,40,0.5));"><h4 style="color:var(--red)">${t('defeated_title')}</h4>${needTwo ? '' : (defeated.length
     ? `<ul class="lb-list">`+defeated.map(m=>`<li>
         <span class="lb-rank" style="background:rgba(239,83,80,0.2);color:var(--red)">✕</span>
         <span class="lb-name">${lbPair(m.name, m.nation)}</span>
       </li>`).join('')+`</ul>`
-    : `<div class="lb-empty">${t('defeated_none')}</div>`}</div>`;
-  lb.innerHTML=card(t('lb_score'),listHtml(scoreMoves))+card(t('lb_prov'),listHtml(provMoves))+card(t('lb_coal'),listHtml(coalMoves))+defeatedCard;
-}
-
-const TREND_METRICS=[
-  {key:'score',tk:'trend_score',color:'rgba(224,168,90,0.95)',fill:'rgba(224,168,90,0.12)'},
-  {key:'kills',tk:'trend_kills',color:'rgba(63,185,104,0.95)',fill:'rgba(63,185,104,0.12)'},
-  {key:'losses',tk:'trend_losses',color:'rgba(239,83,80,0.95)',fill:'rgba(239,83,80,0.12)'},
-  {key:'provinces',tk:'trend_provinces',color:'rgba(120,170,255,0.95)',fill:'rgba(120,170,255,0.12)'},
-  {key:'captured',tk:'trend_captured',color:'rgba(232,196,104,0.95)',fill:'rgba(232,196,104,0.12)'},
-  {key:'lost',tk:'trend_lost',color:'rgba(255,140,80,0.95)',fill:'rgba(255,140,80,0.12)'},
-];
-let trendMetric='score';
-let trendMode='total';  // 'total' 累計值 | 'delta' 每日增量（當日 − 前一日）
-let trendChart=null;
-function playerName(pid){
-  return rosterName(DAYS[DAY_ORDER[DAY_ORDER.length-1]], pid);
-}
-function trendSeries(key, pid){
-  let prev=null;
-  return DAY_ORDER.map(day=>{
-    const row=DAYS[day].tableRows.find(r=>r.id===pid);
-    if(!row) return null;
-    const v=row[key];
-    if(trendMode==='delta'){
-      const out=prev===null?null:v-prev;
-      prev=v;
-      return out;
-    }
-    return v;
-  });
-}
-function trendLabel(m, pid){
-  return `${t(m.tk)} · ${playerName(pid)}${trendMode==='delta'?' ('+t('trend_delta_label')+')':''}`;
-}
-function buildTrendChart(){
-  if(trendChart) trendChart.destroy();
-  const m=TREND_METRICS.find(x=>x.key===trendMetric);
-  const pid=+document.getElementById('trendPlayer').value;
-  trendChart=new Chart(document.getElementById('chartTrend').getContext('2d'),{
-    type:'line',
-    data:{labels:DAY_ORDER,datasets:[{label:trendLabel(m,pid),data:trendSeries(m.key,pid),borderColor:m.color,backgroundColor:m.fill,
-      borderWidth:2.5,tension:0.35,fill:true,pointRadius:4,pointBackgroundColor:m.color,pointBorderColor:'#0c0f16',pointBorderWidth:2}]},
-    options:{...baseOpts,plugins:{legend:{display:false},tooltip:{mode:'index',intersect:false}},
-      scales:{x:{ticks:{color:'#9aa3b6'},grid:{color:'rgba(255,255,255,0.07)'}},
-             y:{ticks:{color:'#9aa3b6',font:{size:11}},grid:{color:'rgba(255,255,255,0.07)'}}}}
-  });
-  const pc=document.getElementById('trendPills');
-  pc.innerHTML=TREND_METRICS.map(m=>`<button class="trend-pill${m.key===trendMetric?' active':''}" data-k="${m.key}">${t(m.tk)}</button>`).join('');
-  pc.querySelectorAll('.trend-pill').forEach(b=>b.onclick=()=>{
-    trendMetric=b.dataset.k;
-    pc.querySelectorAll('.trend-pill').forEach(x=>x.classList.toggle('active',x.dataset.k===trendMetric));
-    const mm=TREND_METRICS.find(x=>x.key===trendMetric);
-    const pid=+document.getElementById('trendPlayer').value;
-    const ds=trendChart.data.datasets[0];
-    ds.label=trendLabel(mm,pid); ds.data=trendSeries(mm.key,pid); ds.borderColor=mm.color; ds.backgroundColor=mm.fill; ds.pointBackgroundColor=mm.color;
-    trendChart.update();
-  });
-  const tm=document.getElementById('trendMode');
-  tm.querySelectorAll('.trend-mode-btn').forEach(b=>b.onclick=()=>{
-    trendMode=b.dataset.m;
-    tm.querySelectorAll('.trend-mode-btn').forEach(x=>x.classList.toggle('active',x.dataset.m===trendMode));
-    const mm=TREND_METRICS.find(x=>x.key===trendMetric);
-    const pid=+document.getElementById('trendPlayer').value;
-    const ds=trendChart.data.datasets[0];
-    ds.label=trendLabel(mm,pid); ds.data=trendSeries(mm.key,pid);
-    trendChart.update();
-  });
+    : `<div class="lb-empty">${t('defeated_none')}</div>`)}</div>`;
 }
 
 // ── 對局切換 ──
@@ -868,18 +739,6 @@ function rebuildDayPills(){
     b.onclick=()=>{ currentDay=day; render(day); };
     pills.appendChild(b);
   });
-}
-let trendQuery = '';
-function rebuildTrendPlayer(){
-  const sel=document.getElementById('trendPlayer');
-  const prev=sel.value;
-  sel.innerHTML='';
-  const q=trendQuery.trim().toLowerCase();
-  const latestRows=DAYS[DAY_ORDER[DAY_ORDER.length-1]].tableRows.slice().sort((a,b)=>b.score-a.score)
-    .filter(r=>!q || String(r.id).includes(q) || (r.name||'').toLowerCase().includes(q) || (r.nation||'').toLowerCase().includes(q));
-  latestRows.forEach(r=>{ const o=document.createElement('option'); o.value=r.id; o.textContent=fmtPair(r.name, r.nation); sel.appendChild(o); });
-  if([...sel.options].some(o=>o.value===prev)) sel.value=prev;
-  else if(MY_ID!=null && latestRows.some(r=>r.id===MY_ID)) sel.value=String(MY_ID);
 }
 // 「我的ID」下拉：選擇即時刷新我的視角，並按 gameID 存於 localStorage
 function rebuildMeSelect(){
@@ -897,10 +756,8 @@ function setGame(gid){
   DAY_ORDER=GAMES[currentGame].order;
   currentDay=DAY_ORDER[DAY_ORDER.length-1];
   rebuildDayPills();
-  rebuildTrendPlayer();
   rebuildMeSelect();
   render(currentDay);
-  buildTrendChart();
   document.querySelectorAll('.game-pill').forEach(b=>b.classList.toggle('active', b.textContent===String(gid)));
 }
 
@@ -921,16 +778,8 @@ function rebuildOrderSel(){
   const o2=document.createElement('option'); o2.value='player'; o2.textContent=t('nopt_player'); sel.appendChild(o2);
   sel.value=NAME_ORDER;
 }
-// 建立日選擇器（初始對局）+ 趨勢玩家下拉 + 我的ID 下拉
+// 建立日選擇器（初始對局）+ 我的ID 下拉
 rebuildDayPills();
-const sel=document.getElementById('trendPlayer');
-rebuildTrendPlayer();
-sel.onchange=()=>{ buildTrendChart(); };
-document.getElementById('trendSearch').oninput = e=>{
-  trendQuery=e.target.value;
-  rebuildTrendPlayer();
-  buildTrendChart();
-};
 document.getElementById('tableSearch').oninput = e=>{ tableQuery=e.target.value; buildTable(); };
 const meSel=document.getElementById('meSelect');
 rebuildMeSelect();
@@ -946,8 +795,6 @@ noSel.onchange=()=>{
   try{ localStorage.setItem('nameOrder', NAME_ORDER); }catch(e){}
   render(currentDay);
   rebuildMeSelect();
-  rebuildTrendPlayer();
-  buildTrendChart();
 };
 
 // 目錄跳轉：捲動時高亮當前章節
@@ -973,14 +820,12 @@ function setLang(l){
   rebuildOrderSel();
   rebuildMeSelect();
   render(currentDay);
-  buildTrendChart();
 }
 langBtns.forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
 langBtns.forEach(b=>b.classList.toggle('active', b.dataset.lang===lang));
 applyStaticText();
 renderExtraBanner();
 render(currentDay);
-buildTrendChart();
 </script>
 </body>
 </html>
