@@ -11,14 +11,14 @@ switchers. The dashboard is deployed to GitHub Pages, with daily automation scri
 ## Features
 
 - **Multi-game / multi-day**: one dashboard covers all tracked matches and daily snapshots, switchable on the fly
-- **Player perspective**: view the game as any player; personal overview and trend charts are linked
-- **Battle stats**: score, kills, losses, K/D, provinces and coalition
-- **Trends & changes**: delta leaderboards, per-metric line charts across game days
-- **Power / provinces / coalitions**: ranking charts, coalition score share
+- **Player focus**: pick any player to observe; the hero card, hostile intel, trend line and highlighted rows all follow the selection
+- **Stats**: score, K/D, kills, losses, provinces, captured, lost
+- **Current values beside changes**: each category pairs its ranking chart with a gains leaderboard (score / kills / losses / provinces / coalition); eliminated players are listed separately
+- **Trend line**: game-day line chart for a specific player, with cumulative / daily-gain modes
+- **Coalitions**: a doughnut chart showing each coalition's score share and player composition
 - **Daily automation**: Windows Task Scheduler-driven extract, rebuild and deploy
 - **Bilingual UI**: 繁體中文 / English
-- **Name display order**: nation-first or player-first, applied across the whole page, persisted in your browser
-- **Search & jump**: search the player list / trend picker; click a highlighted name to jump to its row in the table
+- **Search & jump**: search the player table; click a highlighted name to jump to its row
 
 ## Getting Started
 
@@ -80,6 +80,16 @@ plus 3 minutes (see [Configuration](#configuration) below). Note: extraction rea
 Chrome and the game tab must stay open when the schedule fires; the script retries within a configurable
 window. Prefer no scheduler? Double-click `scripts/run_daily.bat` for a one-off manual run.
 
+### Publishing code changes
+
+Pushing to `main` only updates source code — the live site is not refreshed automatically. Deploy manually:
+
+```bash
+python scripts/deploy_ghpages.py
+```
+
+The deploy script rebuilds the page from `main` template/scripts with the latest local `games/` data and pushes the result to `gh-pages`.
+
 ## Scripts
 
 All scripts live in `scripts/` and are run from the project root.
@@ -90,7 +100,7 @@ All scripts live in `scripts/` and are run from the project root.
 | `scripts/build_dashboard.py` | Reads all baseline snapshots and generates the single-page HTML with embedded data | `python scripts/build_dashboard.py`<br>`python scripts/build_dashboard.py --single <json path>` (single snapshot) |
 | `scripts/run_daily.py` | Daily orchestrator: extract once the game day has advanced, rebuild, then deploy | `python scripts/run_daily.py` |
 | `scripts/run_daily.bat` | Double-click entry point for Windows, incl. environment bootstrap | double-click |
-| `scripts/deploy_ghpages.py` | Pushes the dashboard and data to the `gh-pages` branch via git worktree | `python scripts/deploy_ghpages.py`<br>`--no-push` (local test)<br>`--force` (redeploy) |
+| `scripts/deploy_ghpages.py` | Rebuilds the page from `main` code with the latest local `games/` data, then pushes it and the snapshots to `gh-pages` via git worktree | `python scripts/deploy_ghpages.py`<br>`--no-push` (local test)<br>`--force` (redeploy) |
 | `scripts/setup_automation.py` | Registers the Windows scheduled task `Supremacy1914Daily` | `python scripts/setup_automation.py` (one-time) |
 
 ## Data Layout

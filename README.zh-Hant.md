@@ -10,14 +10,14 @@
 ## 功能特色
 
 - **多對局 / 多遊戲日**：單一面板收錄所有對局與每日快照，下拉即時切換
-- **玩家視角**：可選擇以任一玩家身份觀看，個人概覽與趨勢圖連動
-- **戰況統計**：分數、擊殺、損失、KDA、領地與所屬聯盟
-- **趨勢與變化**：增量條形圖、指標隨遊戲日變化折線圖
-- **戰力 / 領土 / 聯盟**：排行圖表、聯盟分數佔比環形圖
+- **玩家觀測**：可選擇任一玩家進行觀測，英雄卡、敵情、趨勢圖與高亮條目皆跟隨該選擇
+- **統計數據**：分數、擊殺比、擊殺、陣亡、領地、佔領、被佔領
+- **當前值與變化並列**：各類數值的排行圖搭配增幅榜（分數 / 擊殺 / 陣亡 / 領地 / 聯盟）；還有亡國名單
+- **趨勢圖**：查看特定玩家的游戲數值折線圖，可切換累計值 / 每日增量
+- **聯盟**：圓餅圖，顯示各聯盟分數占比、玩家組成
 - **每日自動化**：Windows 工作排程定時擷取、重建並部署
 - **雙語介面**：繁體中文 / English
-- **名稱顯示順序**：國家優先 / 玩家優先，全頁套用，記憶於瀏覽器
-- **搜尋與跳轉**：玩家列表與趨勢圖可搜尋；點擊可點擊的名稱即跳至該玩家在列表中的位置
+- **搜尋與跳轉**：玩家表可搜尋；點擊可點擊的名稱即跳至該玩家在表中的位置
 
 ## 快速開始
 
@@ -73,6 +73,16 @@ python scripts/setup_automation.py   # 一次性：註冊 Windows 工作排程 S
 
 之後每天會於追蹤對局的切日鐘點（meta.json 的 `switchClock`）+ 3 分鐘自動執行並註冊排程（詳見下方「配置設定」）。注意：擷取依賴 CDP 讀取遊戲分頁，排程觸發時 Chrome 與遊戲分頁須保持開啟，窗口內會自動重試。不想用排程時，雙擊 `scripts/run_daily.bat` 也可手動跑一次完整流程。
 
+### 發佈程式碼變更
+
+push 到 `main` 只更新原始碼，線上頁面不會自動更新，須手動部署更新：
+
+```bash
+python scripts/deploy_ghpages.py
+```
+
+部署腳本會以 `main` 的模板／腳本搭配本機最新的 `games/` 資料重建頁面，並推送至 `gh-pages`。
+
 ## 腳本說明
 
 所有腳本位於 `scripts/`，並從專案根目錄執行。
@@ -83,7 +93,7 @@ python scripts/setup_automation.py   # 一次性：註冊 Windows 工作排程 S
 | `scripts/build_dashboard.py` | 讀取所有基準快照，內嵌資料生成單頁 HTML | `python scripts/build_dashboard.py`<br>`python scripts/build_dashboard.py --single <json路徑>`（單一快照） |
 | `scripts/run_daily.py` | 每日編排：確認遊戲日遞增後擷取、重建並部署 | `python scripts/run_daily.py` |
 | `scripts/run_daily.bat` | Windows 雙擊入口，含執行環境準備 | 雙擊執行 |
-| `scripts/deploy_ghpages.py` | 以 git worktree 將面板與資料推送至 `gh-pages` 分支 | `python scripts/deploy_ghpages.py`<br>`--no-push`（本機測試）<br>`--force`（重新部署） |
+| `scripts/deploy_ghpages.py` | 以 `main` 的程式碼搭配本機最新 `games/` 資料重建頁面，再以 git worktree 推送面板與資料至 `gh-pages` 分支 | `python scripts/deploy_ghpages.py`<br>`--no-push`（本機測試）<br>`--force`（重新部署） |
 | `scripts/setup_automation.py` | 註冊 Windows 工作排程 `Supremacy1914Daily` | `python scripts/setup_automation.py`（一次性） |
 
 ## 資料結構
