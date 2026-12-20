@@ -124,8 +124,10 @@ def build_payload(day_data, prev_provinces=None, prev_relations=None):
     # 名稱標籤不入 payload：僅附玩家 id，前端依「國家/玩家優先」設定動態格式化
     by_kda = sorted(all_human, key=lambda r: r["kda"], reverse=True)[:TOP_KDA]
 
-    top5_kills = sorted(all_human, key=lambda r: r["kills"], reverse=True)[:5]
-    top5_losses = sorted(all_human, key=lambda r: r["losses"], reverse=True)[:5]
+    by_kills = sorted(all_human, key=lambda r: r["kills"], reverse=True)[:TOP_KDA]
+    kills_vals = [r["kills"] for r in by_kills]
+    by_losses = sorted(all_human, key=lambda r: r["losses"], reverse=True)[:TOP_KDA]
+    losses_vals = [r["losses"] for r in by_losses]
 
     by_provinces = sorted([r for r in all_human if r["provinces"] > 0], key=lambda r: r["provinces"], reverse=True)[:TOP]
     prov_vals = [r["provinces"] for r in by_provinces]
@@ -182,14 +184,14 @@ def build_payload(day_data, prev_provinces=None, prev_relations=None):
         },
         "charts": {
             "kda": {"ids": [r["id"] for r in by_kda], "kills": [r["kills"] for r in by_kda], "losses": [r["losses"] for r in by_kda]},
+            "killsTop": {"ids": [r["id"] for r in by_kills], "vals": kills_vals},
+            "lossesTop": {"ids": [r["id"] for r in by_losses], "vals": losses_vals},
             "prov": {"ids": [r["id"] for r in by_provinces], "vals": prov_vals},
             "coal": {"labels": coal_labels, "scores": coal_scores, "colors": coal_colors, "solid": coal_solid},
             "score": {"ids": [r["id"] for r in by_score], "vals": score_vals},
         },
         # 全員名冊（含 AI / 已亡國）：前端格式化聯盟成員等任意 id 的名稱
         "roster": {str(p["id"]): {"name": p["name"], "nation": p["nation"]} for p in players},
-        "top5Kills": [{"id": r["id"], "name": r["name"], "nation": r["nation"], "val": r["kills"]} for r in top5_kills],
-        "top5Losses": [{"id": r["id"], "name": r["name"], "nation": r["nation"], "val": r["losses"]} for r in top5_losses],
         "coalitions": coal_detail,
         "tableRows": table_rows,
         "defeated": defeated,
